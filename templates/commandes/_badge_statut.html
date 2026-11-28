@@ -1,0 +1,21 @@
+{# templates/commandes/_badge_statut.html #}
+{# Usage : {% include 'commandes/_badge_statut.html' with statut=commande.statut %} #}
+{% if statut == 'panier' %}
+  <span class="badge bg-secondary">Panier</span>
+{% elif statut == 'validee' %}
+  <span class="badge bg-info text-dark">Validée</span>
+{% elif statut == 'payee' %}
+  <span class="badge bg-primary">Payée</span>
+{% elif statut == 'en_preparation' %}
+  <span class="badge bg-warning text-dark">En préparation</span>
+{% elif statut == 'prete' %}
+  <span class="badge bg-success">Prête</span>
+{% elif statut == 'en_livraison' %}
+  <span class="badge" style="background:#6f42c1">En livraison</span>
+{% elif statut == 'livree' %}
+  <span class="badge bg-success"><i class="fas fa-check me-1"></i>Livrée</span>
+{% elif statut == 'annulee' %}
+  <span class="badge bg-danger">Annulée</span>
+{% else %}
+  <span class="badge bg-secondary">{{ statut }}</span>
+{% endif %}

@@ -1,0 +1,1107 @@
+{% extends 'base.html' %} {% load static %} {% block title %}Stock — {{ stock.produit.nom }}
+{% endblock %} {% block extra_css %}
+<style>
+  :root {
+    --brand-primary: #0f4c81;
+    --brand-accent: #e8500a;
+    --brand-success: #1a7d4b;
+    --surface-1: #f4f6fa;
+    --surface-2: #ffffff;
+    --border-subtle: #dee2ef;
+    --text-muted: #6c757d;
+    --shadow-card: 0 2px 12px rgba(15, 76, 129, 0.1);
+    --radius-card: 0.75rem;
+  }
+
+  .detail-wrapper {
+    background: var(--surface-1);
+    min-height: calc(100vh - 60px);
+    padding: 2.2rem 0 4rem;
+  }
+
+  /* ── Page header ── */
+  .page-title-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin-bottom: 1.6rem;
+  }
+  .prod-hero-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--brand-primary), #1a6eb5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #fff;
+    flex-shrink: 0;
+    box-shadow: 0 4px 16px rgba(15, 76, 129, 0.3);
+  }
+  .page-title-bar h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #1a2236;
+    margin: 0;
+    letter-spacing: -0.3px;
+  }
+  .page-title-bar .sub {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-top: 0.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  /* ── Cards ── */
+  .card-section {
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+  }
+  .card-section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.85rem 1.3rem;
+    border-bottom: 1px solid var(--border-subtle);
+    background: #f9fafd;
+  }
+  .card-section-header .s-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    flex-shrink: 0;
+  }
+  .card-section-header .s-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #2c3e61;
+    margin: 0;
+  }
+  .card-section-body {
+    padding: 1.2rem 1.3rem;
+  }
+
+  /* ── KPI gauge cards ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+  }
+  .kpi-card {
+    border-radius: 0.65rem;
+    padding: 1.1rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    border: 1px solid transparent;
+  }
+  .kpi-card.kpi-primary {
+    background: #edf3fc;
+    border-color: #c8d8f0;
+  }
+  .kpi-card.kpi-success {
+    background: #d1fae5;
+    border-color: #a7f3d0;
+  }
+  .kpi-card.kpi-warning {
+    background: #fff3cd;
+    border-color: #ffe69c;
+  }
+  .kpi-card.kpi-danger {
+    background: #fee2e2;
+    border-color: #fecaca;
+  }
+  .kpi-card.kpi-dark {
+    background: #f0f0f5;
+    border-color: #d5d5e8;
+  }
+
+  .kpi-label {
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: #4a5568;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .kpi-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .kpi-primary .kpi-value {
+    color: var(--brand-primary);
+  }
+  .kpi-success .kpi-value {
+    color: #065f46;
+  }
+  .kpi-warning .kpi-value {
+    color: #856404;
+  }
+  .kpi-danger .kpi-value {
+    color: #991b1b;
+  }
+  .kpi-dark .kpi-value {
+    color: #2d2d4a;
+  }
+  .kpi-sub {
+    font-size: 0.72rem;
+    color: #6c757d;
+  }
+
+  /* ── Stock level gauge ── */
+  .level-gauge-wrap {
+    background: linear-gradient(135deg, #f0f5ff, #f9f9ff);
+    border: 1px solid #d8e3f5;
+    border-radius: 0.65rem;
+    padding: 1.1rem 1.2rem;
+  }
+  .level-bar-track {
+    height: 14px;
+    background: #e9ecef;
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    margin: 1rem 0 0.4rem;
+  }
+  .level-bar-fill {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.6s ease;
+  }
+  .level-bar-min-marker {
+    position: absolute;
+    top: 0;
+    width: 2px;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.2);
+  }
+  .level-legend {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  /* ── Info rows ── */
+  .info-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .info-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 0.5rem;
+    background: #f9fafd;
+    border: 1px solid #f0f2f8;
+  }
+  .info-item .info-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    flex-shrink: 0;
+    margin-top: 0.05rem;
+  }
+  .info-item .info-label {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .info-item .info-val {
+    font-size: 0.87rem;
+    color: #1a2236;
+    font-weight: 500;
+    margin-top: 0.1rem;
+  }
+
+  /* ── Mouvement table ── */
+  .mvt-table {
+    margin: 0;
+  }
+  .mvt-table thead th {
+    font-size: 0.73rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #4a5a7a;
+    padding: 0.65rem 1rem;
+    background: #f0f3f9;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .mvt-table tbody tr {
+    border-bottom: 1px solid #f0f2f8;
+    transition: background 0.12s;
+  }
+  .mvt-table tbody tr:hover {
+    background: #f6f9ff;
+  }
+  .mvt-table tbody tr:last-child {
+    border-bottom: none;
+  }
+  .mvt-table td {
+    padding: 0.65rem 1rem;
+    vertical-align: middle;
+    font-size: 0.84rem;
+  }
+
+  .mvt-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.22rem 0.55rem;
+    border-radius: 20px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .mvt-entree {
+    background: #d1fae5;
+    color: #065f46;
+  }
+  .mvt-sortie {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+  .mvt-transfert {
+    background: #e2ecff;
+    color: var(--brand-primary);
+  }
+  .mvt-ajustement {
+    background: #ede9fe;
+    color: #5b21b6;
+  }
+  .mvt-retour {
+    background: #fce7f3;
+    color: #9d174d;
+  }
+  .mvt-perte {
+    background: #f1f5f9;
+    color: #475569;
+  }
+  .mvt-vol {
+    background: #fef3c7;
+    color: #92400e;
+  }
+  .mvt-peremption {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  .qty-delta {
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+  .delta-pos {
+    color: #065f46;
+  }
+  .delta-neg {
+    color: #991b1b;
+  }
+
+  /* ── Alert chips ── */
+  .alert-chip {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border-radius: 0.55rem;
+    margin-bottom: 0.6rem;
+  }
+  .alert-chip:last-child {
+    margin-bottom: 0;
+  }
+  .alert-chip.faible {
+    background: #fff3cd;
+    border: 1px solid #ffe69c;
+  }
+  .alert-chip.moyen {
+    background: #fff3cd;
+    border: 1px solid #ffe69c;
+  }
+  .alert-chip.critique {
+    background: #fee2e2;
+    border: 1px solid #fecaca;
+  }
+  .alert-chip .a-icon {
+    font-size: 1rem;
+    flex-shrink: 0;
+    margin-top: 0.05rem;
+  }
+  .alert-chip .a-msg {
+    font-size: 0.83rem;
+    color: #1a2236;
+    font-weight: 500;
+  }
+  .alert-chip .a-date {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
+  }
+
+  /* ── Action buttons ── */
+  .btn-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: none;
+    text-decoration: none;
+    transition: all 0.15s;
+  }
+  .btn-entree {
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(5, 150, 105, 0.25);
+  }
+  .btn-entree:hover {
+    opacity: 0.88;
+    color: #fff;
+    transform: translateY(-1px);
+  }
+
+  .btn-sortie {
+    background: linear-gradient(135deg, #dc2626, #ef4444);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(220, 38, 38, 0.25);
+  }
+  .btn-sortie:hover {
+    opacity: 0.88;
+    color: #fff;
+    transform: translateY(-1px);
+  }
+
+  .btn-sortie-disabled {
+    background: #e9ecef;
+    color: #aab5cc;
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  .btn-back {
+    border: 1.5px solid #d0d8eb;
+    background: transparent;
+    color: #4a5568;
+    border-radius: 0.5rem;
+    padding: 0.48rem 1rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .btn-back:hover {
+    background: #f4f6fa;
+    color: #1a2236;
+  }
+
+  /* ── Status pill (header) ── */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.28rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .s-ok {
+    background: #d1fae5;
+    color: #065f46;
+  }
+  .s-alerte {
+    background: #fff3cd;
+    color: #856404;
+  }
+  .s-rupture {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  /* ── Dates info ── */
+  .dates-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+  }
+  @media (max-width: 576px) {
+    .dates-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ── Empty history ── */
+  .empty-hist {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+  }
+  .empty-hist i {
+    font-size: 2rem;
+    display: block;
+    margin-bottom: 0.5rem;
+    opacity: 0.4;
+  }
+
+  /* ── Rupture banner ── */
+  .rupture-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #ef4444;
+    border-radius: 0.55rem;
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 1.25rem;
+    font-size: 0.85rem;
+    color: #7f1d1d;
+  }
+  .rupture-banner i {
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="detail-wrapper">
+  <div class="container-xl">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb mb-0" style="font-size: 0.83rem">
+        <li class="breadcrumb-item">
+          <a
+            href="{% url 'core:home' %}"
+            style="color: var(--brand-primary); text-decoration: none"
+            ><i class="bi bi-house-fill me-1"></i>Accueil</a
+          >
+        </li>
+        <li class="breadcrumb-item">
+          <a
+            href="{% url 'stocks:liste_stocks' %}"
+            style="color: var(--brand-primary); text-decoration: none"
+            >Stocks</a
+          >
+        </li>
+        <li class="breadcrumb-item active">{{ stock.produit.nom }}</li>
+      </ol>
+    </nav>
+
+    <!-- Page title -->
+    <div
+      class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-3"
+    >
+      <div class="page-title-bar mb-0">
+        <div class="prod-hero-avatar">{{ stock.produit.nom|first|upper }}</div>
+        <div>
+          <h1>{{ stock.produit.nom }}</h1>
+          <div class="sub">
+            {% if stock.produit.reference %}<span
+              ><i class="bi bi-upc me-1"></i>{{ stock.produit.reference }}</span
+            >{% endif %}
+            <span
+              class="ent-tag"
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 0.3rem;
+                padding: 0.18rem 0.55rem;
+                border-radius: 5px;
+                background: #e2ecff;
+                color: var(--brand-primary);
+                font-size: 0.76rem;
+                font-weight: 600;
+              "
+            >
+              <i class="bi bi-building"></i> {{ stock.entrepot.nom }}
+            </span>
+            {% if stock.variante %}<span
+              class="badge bg-secondary-subtle text-secondary"
+              style="font-size: 0.73rem"
+              >{{ stock.variante.valeur }}</span
+            >{% endif %}
+
+            <!-- Statut -->
+            {% if stock.en_rupture %}
+            <span class="status-pill s-rupture"
+              ><i class="bi bi-x-circle-fill"></i> Rupture de stock</span
+            >
+            {% elif stock.en_alerte %}
+            <span class="status-pill s-alerte"
+              ><i class="bi bi-exclamation-triangle-fill"></i> Stock
+              faible</span
+            >
+            {% else %}
+            <span class="status-pill s-ok"
+              ><i class="bi bi-check-circle-fill"></i> Normal</span
+            >
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="{% url 'stocks:liste_stocks' %}" class="btn-back">
+          <i class="bi bi-arrow-left"></i> Retour
+        </a>
+        {% if perms.stocks.add_mouvementstock %}
+        <a
+          href="{% url 'stocks:mouvement' stock.pk 'entree' %}"
+          class="btn-action btn-entree"
+        >
+          <i class="bi bi-box-arrow-in-down"></i> Entrée de stock
+        </a>
+        {% if stock.en_rupture %}
+        <button
+          class="btn-action btn-sortie-disabled"
+          disabled
+          title="Stock en rupture — sortie impossible"
+        >
+          <i class="bi bi-box-arrow-up"></i> Sortie de stock
+        </button>
+        {% else %}
+        <a
+          href="{% url 'stocks:mouvement' stock.pk 'sortie' %}"
+          class="btn-action btn-sortie"
+        >
+          <i class="bi bi-box-arrow-up"></i> Sortie de stock
+        </a>
+        {% endif %} {% endif %}
+      </div>
+    </div>
+
+    <!-- Rupture banner -->
+    {% if stock.en_rupture %}
+    <div class="rupture-banner">
+      <i class="bi bi-exclamation-octagon-fill"></i>
+      <div>
+        <strong>Ce stock est en rupture totale.</strong>
+        Les sorties sont bloquées jusqu'au prochain réapprovisionnement. 
+        {% if perms.stocks.add_mouvementstock %}
+        <a
+          href="{% url 'stocks:mouvement' stock.pk 'entree' %}"
+          style="color: #991b1b; font-weight: 600; margin-left: 0.4rem"
+        >
+          Enregistrer une entrée →
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+
+
+    <div class="row g-4">
+      <!-- ═══ LEFT COLUMN ═══ -->
+      <div class="col-lg-8">
+        <!-- KPI grid -->
+        <div class="card-section">
+          <div class="card-section-header">
+            <div class="s-icon bg-primary bg-opacity-10">
+              <i class="bi bi-graph-up text-primary"></i>
+            </div>
+            <span class="s-title">Niveaux de stock</span>
+          </div>
+          <div class="card-section-body">
+            <div class="kpi-grid">
+              <div class="kpi-card kpi-primary">
+                <div class="kpi-label">
+                  <i class="bi bi-box me-1"></i>Disponible
+                </div>
+                <div class="kpi-value">{{ stock.quantite_disponible }}</div>
+                <div class="kpi-sub">unités en entrepôt</div>
+              </div>
+              <div class="kpi-card kpi-warning">
+                <div class="kpi-label">
+                  <i class="bi bi-lock me-1"></i>Réservé
+                </div>
+                <div class="kpi-value">{{ stock.quantite_reservee }}</div>
+                <div class="kpi-sub">unités réservées</div>
+              </div>
+              <div class="kpi-card kpi-success">
+                <div class="kpi-label">
+                  <i class="bi bi-check2 me-1"></i>Réel disponible
+                </div>
+                <div class="kpi-value">{{ stock.quantite_reelle }}</div>
+                <div class="kpi-sub">disponible - réservé</div>
+              </div>
+              <div class="kpi-card kpi-dark">
+                <div class="kpi-label">
+                  <i class="bi bi-currency-dollar me-1"></i>Valeur
+                </div>
+                <div class="kpi-value" style="font-size: 1.2rem">
+                  {{ valeur_stock|floatformat:2 }}
+                </div>
+                <div class="kpi-sub">HTG</div>
+              </div>
+            </div>
+
+            <!-- Level bar -->
+            <div class="level-gauge-wrap mt-3">
+              <div class="d-flex justify-content-between align-items-center">
+                <span
+                  style="font-size: 0.78rem; font-weight: 600; color: #4a5568"
+                  >Niveau de stock</span
+                >
+                <span style="font-size: 0.78rem; color: var(--text-muted)">
+                  {{ stock.quantite_disponible }} / {{ stock.quantite_maximale }} unités
+                </span>
+              </div>
+              <div class="level-bar-track">
+                {% widthratio stock.quantite_minimale stock.quantite_maximale 100 as min_pct %}
+                <div
+                  class="level-bar-fill {% if stock.en_rupture %}bg-danger {% elif stock.en_alerte %}bg-warning {% else %}bg-success{% endif %}"
+                  style="width:{% widthratio stock.quantite_disponible stock.quantite_maximale 100 %}%"
+                ></div>
+                <div
+                  class="level-bar-min-marker"
+                  style="left:{{ min_pct }}%"
+                ></div>
+              </div>
+              <div class="level-legend">
+                <span>0</span>
+                <span style="color: #f59e0b"
+                  >⚠ Seuil min : {{ stock.quantite_minimale }}</span
+                >
+                <span>Max : {{ stock.quantite_maximale }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alertes actives -->
+        {% if alertes %}
+        <div class="card-section">
+          <div class="card-section-header">
+            <div class="s-icon bg-warning bg-opacity-10">
+              <i class="bi bi-bell-fill text-warning"></i>
+            </div>
+            <span class="s-title">Alertes actives</span>
+            <span class="badge bg-danger ms-auto" style="font-size: 0.72rem"
+              >{{ alertes.count }}</span
+            >
+          </div>
+          <div class="card-section-body">
+            {% for alerte in alertes %}
+            <div class="alert-chip {{ alerte.niveau }}">
+              <span class="a-icon">
+                {% if alerte.niveau == 'critique' %}<i
+                  class="bi bi-exclamation-octagon-fill text-danger"
+                ></i>
+                {% else %}<i
+                  class="bi bi-exclamation-triangle-fill text-warning"
+                ></i
+                >{% endif %}
+              </span>
+              <div>
+                <div class="a-msg">{{ alerte.message }}</div>
+                <div class="a-date">
+                  <i class="bi bi-clock me-1"></i>{{
+                  alerte.date_creation|date:"d/m/Y H:i" }}
+                </div>
+              </div>
+              {% if perms.stocks.change_alertestock %}
+              <a
+                href="{% url 'stocks:resoudre_alerte' alerte.pk %}"
+                class="btn-back ms-auto"
+                style="padding: 0.25rem 0.65rem; font-size: 0.75rem"
+              >
+                <i class="bi bi-check-lg"></i> Résoudre
+              </a>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Historique des mouvements -->
+        <div class="card-section">
+          <div class="card-section-header">
+            <div class="s-icon bg-secondary bg-opacity-10">
+              <i class="bi bi-clock-history text-secondary"></i>
+            </div>
+            <span class="s-title">Historique des mouvements</span>
+            <span
+              class="badge bg-secondary-subtle text-secondary border border-secondary-subtle ms-auto"
+              style="font-size: 0.72rem"
+            >
+              20 derniers
+            </span>
+          </div>
+          <div class="table-responsive">
+            {% if mouvements %}
+            <table class="table mvt-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Quantité</th>
+                  <th>Avant → Après</th>
+                  <th>Motif</th>
+                  <th>Utilisateur</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for mvt in mouvements %}
+                <tr>
+                  <!-- Date -->
+                  <td>
+                    <div
+                      style="
+                        font-size: 0.82rem;
+                        font-weight: 500;
+                        color: #1a2236;
+                      "
+                    >
+                      {{ mvt.date_mouvement|date:"d/m/Y" }}
+                    </div>
+                    <div style="font-size: 0.71rem; color: var(--text-muted)">
+                      {{ mvt.date_mouvement|date:"H:i" }}
+                    </div>
+                  </td>
+
+                  <!-- Type -->
+                  <td>
+                    <span class="mvt-badge mvt-{{ mvt.type_mouvement }}">
+                      {% if mvt.type_mouvement == 'entree' %}<i
+                        class="bi bi-box-arrow-in-down"
+                      ></i>
+                      {% elif mvt.type_mouvement == 'sortie' %}<i
+                        class="bi bi-box-arrow-up"
+                      ></i>
+                      {% elif mvt.type_mouvement == 'transfert' %}<i
+                        class="bi bi-arrow-left-right"
+                      ></i>
+                      {% elif mvt.type_mouvement == 'ajustement' %}<i
+                        class="bi bi-sliders"
+                      ></i>
+                      {% elif mvt.type_mouvement == 'retour' %}<i
+                        class="bi bi-arrow-return-left"
+                      ></i>
+                      {% elif mvt.type_mouvement == 'perte' %}<i
+                        class="bi bi-dash-circle"
+                      ></i>
+                      {% elif mvt.type_mouvement == 'vol' %}<i
+                        class="bi bi-shield-exclamation"
+                      ></i>
+                      {% elif mvt.type_mouvement == 'peremption' %}<i
+                        class="bi bi-calendar-x"
+                      ></i>
+                      {% endif %} {{ mvt.get_type_mouvement_display }}
+                    </span>
+                  </td>
+
+                  <!-- Quantité -->
+                  <td>
+                    {% if mvt.type_mouvement == 'entree' or mvt.type_mouvement == 'retour' %}
+                    <span class="qty-delta delta-pos">+{{ mvt.quantite }}</span>
+                    {% elif mvt.type_mouvement == 'sortie' or mvt.type_mouvement == 'perte' or mvt.type_mouvement == 'vol' or mvt.type_mouvement == 'peremption' %}
+                    <span class="qty-delta delta-neg">-{{ mvt.quantite }}</span>
+                    {% else %}
+                    <span class="qty-delta" style="color: var(--brand-primary)"
+                      >{{ mvt.quantite }}</span
+                    >
+                    {% endif %}
+                  </td>
+
+                  <!-- Avant → Après -->
+                  <td>
+                    <span style="font-size: 0.8rem; color: var(--text-muted)">
+                      {{ mvt.quantite_avant }}
+                      <i
+                        class="bi bi-arrow-right mx-1"
+                        style="font-size: 0.65rem"
+                      ></i>
+                      <strong style="color: #1a2236"
+                        >{{ mvt.quantite_apres }}</strong
+                      >
+                    </span>
+                  </td>
+
+                  <!-- Motif -->
+                  <td style="max-width: 200px">
+                    <div
+                      style="
+                        font-size: 0.8rem;
+                        color: #4a5568;
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                        max-width: 180px;
+                      "
+                      title="{{ mvt.motif }}"
+                    >
+                      {{ mvt.motif }}
+                    </div>
+                    {% if mvt.reference_document %}
+                    <div style="font-size: 0.7rem; color: var(--text-muted)">
+                      <i class="bi bi-file-earmark me-1"></i>
+                      {{ mvt.reference_document }}
+                    </div>
+                    {% endif %}
+                  </td>
+
+                  <!-- Utilisateur -->
+                  <td>
+                    {% if mvt.utilisateur %}
+                    <div
+                      style="
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 0.35rem;
+                      "
+                    >
+                      <div
+                        style="
+                          width: 24px;
+                          height: 24px;
+                          border-radius: 50%;
+                          background: var(--brand-primary);
+                          color: #fff;
+                          display: flex;
+                          align-items: center;
+                          justify-content: center;
+                          font-size: 0.65rem;
+                          font-weight: 700;
+                          flex-shrink: 0;
+                        "
+                      >
+                       
+                        {{ mvt.utilisateur.get_full_name|default:mvt.utilisateur.username|first|upper }}
+                      </div>
+                      <span style="font-size: 0.78rem; color: #4a5568"
+                        >
+                        {{ mvt.utilisateur.get_full_name|default:mvt.utilisateur.username }}
+                        </span
+                      >
+                    </div>
+                    {% else %}
+                    <span style="font-size: 0.75rem; color: var(--text-muted)"
+                      >—</span
+                    >
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% else %}
+            <div class="empty-hist">
+              <i class="bi bi-clock-history"></i>
+              Aucun mouvement enregistré pour ce stock.
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        <!-- /historique -->
+      </div>
+      <!-- /left col -->
+
+      <!-- ═══ RIGHT SIDEBAR ═══ -->
+      <div class="col-lg-4">
+        <!-- Localisation -->
+        <div class="card-section">
+          <div class="card-section-header">
+            <div class="s-icon bg-info bg-opacity-10">
+              <i class="bi bi-geo-alt text-info"></i>
+            </div>
+            <span class="s-title">Localisation</span>
+          </div>
+          <div class="card-section-body">
+            <div class="info-row">
+              <div class="info-item">
+                <div class="info-icon bg-primary bg-opacity-10">
+                  <i class="bi bi-building text-primary"></i>
+                </div>
+                <div>
+                  <div class="info-label">Entrepôt</div>
+                  <div class="info-val">{{ stock.entrepot.nom }}</div>
+                  <div style="font-size: 0.71rem; color: var(--text-muted)">
+                    Code : {{ stock.entrepot.code }}
+                  </div>
+                </div>
+              </div>
+              {% if stock.rayon %}
+              <div class="info-item">
+                <div
+                  class="info-icon"
+                  style="background: rgba(26, 125, 75, 0.1)"
+                >
+                  <i
+                    class="bi bi-diagram-3"
+                    style="color: var(--brand-success)"
+                  ></i>
+                </div>
+                <div>
+                  <div class="info-label">Rayon</div>
+                  <div class="info-val">{{ stock.rayon.nom }}</div>
+                  <div style="font-size: 0.71rem; color: var(--text-muted)">
+                    Code : {{ stock.rayon.code }}
+                  </div>
+                </div>
+              </div>
+              {% endif %} {% if stock.emplacement %}
+              <div class="info-item">
+                <div class="info-icon bg-warning bg-opacity-10">
+                  <i class="bi bi-pin-map text-warning"></i>
+                </div>
+                <div>
+                  <div class="info-label">Emplacement précis</div>
+                  <div class="info-val">{{ stock.emplacement }}</div>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Dates -->
+        <div class="card-section">
+          <div class="card-section-header">
+            <div class="s-icon bg-secondary bg-opacity-10">
+              <i class="bi bi-calendar3 text-secondary"></i>
+            </div>
+            <span class="s-title">Dates clés</span>
+          </div>
+          <div class="card-section-body">
+            <div class="dates-grid">
+              <div class="info-item">
+                <div
+                  class="info-icon"
+                  style="background: rgba(26, 125, 75, 0.1)"
+                >
+                  <i
+                    class="bi bi-box-arrow-in-down"
+                    style="color: var(--brand-success)"
+                  ></i>
+                </div>
+                <div>
+                  <div class="info-label">Dernière entrée</div>
+                  <div class="info-val" style="font-size: 0.82rem">
+                    {% if stock.date_derniere_entree %}{{ stock.date_derniere_entree|date:"d/m/Y H:i" }}{% else %}
+                    <span style="color: var(--text-muted)">—</span>{% endif %}
+                  </div>
+                </div>
+              </div>
+              <div class="info-item">
+                <div class="info-icon bg-danger bg-opacity-10">
+                  <i class="bi bi-box-arrow-up text-danger"></i>
+                </div>
+                <div>
+                  <div class="info-label">Dernière sortie</div>
+                  <div class="info-val" style="font-size: 0.82rem">
+                    {% if stock.date_derniere_sortie %}{{ stock.date_derniere_sortie|date:"d/m/Y H:i" }}{% else%}
+                    <span style="color: var(--text-muted)">—</span>{% endif %}
+                  </div>
+                </div>
+              </div>
+              <div class="info-item">
+                <div class="info-icon bg-info bg-opacity-10">
+                  <i class="bi bi-clipboard-check text-info"></i>
+                </div>
+                <div>
+                  <div class="info-label">Dernier inventaire</div>
+                  <div class="info-val" style="font-size: 0.82rem">
+                    {% if stock.date_dernier_inventaire %}{{ stock.date_dernier_inventaire|date:"d/m/Y" }}{% else %}
+                    <span
+                      style="color: var(--text-muted)"
+                      >—</span
+                    >{% endif %}
+                  </div>
+                </div>
+              </div>
+              <div class="info-item">
+                <div class="info-icon bg-secondary bg-opacity-10">
+                  <i class="bi bi-plus-circle text-secondary"></i>
+                </div>
+                <div>
+                  <div class="info-label">Création</div>
+                  <div class="info-val" style="font-size: 0.82rem">
+                    {{ stock.date_creation|date:"d/m/Y" }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accès rapide -->
+        <div class="card-section">
+          <div class="card-section-header">
+            <div class="s-icon bg-warning bg-opacity-10">
+              <i class="bi bi-lightning text-warning"></i>
+            </div>
+            <span class="s-title">Actions rapides</span>
+          </div>
+          <div class="card-section-body d-flex flex-column gap-2">
+            {% if perms.stocks.add_mouvementstock %}
+            <a
+              href="{% url 'stocks:mouvement' stock.pk 'entree' %}"
+              class="btn-action btn-entree w-100 justify-content-center"
+            >
+              <i class="bi bi-box-arrow-in-down"></i> Enregistrer une entrée
+            </a>
+            {% if stock.en_rupture %}
+            <button
+              class="btn-action btn-sortie-disabled w-100 justify-content-center"
+              disabled
+              title="Stock en rupture"
+            >
+              <i class="bi bi-ban"></i> Sortie impossible (rupture)
+            </button>
+            {% else %}
+            <a
+              href="{% url 'stocks:mouvement' stock.pk 'sortie' %}"
+              class="btn-action btn-sortie w-100 justify-content-center"
+            >
+              <i class="bi bi-box-arrow-up"></i> Enregistrer une sortie
+            </a>
+            {% endif %} {% endif %} {% if perms.stocks.add_mouvementstock %}
+            <a
+              href="{% url 'stocks:transfert' %}"
+              class="btn-back w-100 justify-content-center"
+            >
+              <i class="bi bi-arrow-left-right"></i> Transfert entre entrepôts
+            </a>
+            {% endif %}
+            <a
+              href="{% url 'stocks:alertes' %}"
+              class="btn-back w-100 justify-content-center"
+            >
+              <i class="bi bi-bell"></i> Voir toutes les alertes
+            </a>
+          </div>
+        </div>
+      </div>
+      <!-- /sidebar -->
+    </div>
+  </div>
+</div>
+{% endblock %}

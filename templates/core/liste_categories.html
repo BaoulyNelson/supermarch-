@@ -1,0 +1,542 @@
+{% extends 'core/base_public.html' %} {% load static %} {% block extra_css %}
+<style>
+  /* Palette moderne */
+  :root {
+    --accent-teal: #00d4aa;
+    --accent-indigo: #5f27cd;
+    --accent-pink: #ee5a6f;
+    --dark-slate: #2c3e50;
+    --soft-white: #ffffff;
+    --light-gray: #f7f9fc;
+  }
+
+  /* Hero Section */
+  .categories-hero {
+    background: url("https://images.unsplash.com/photo-1583258292688-d0213dc5a3a8?w=1200&auto=format&fit=crop&q=60")
+      no-repeat center center;
+    background-size: cover; /* couvre tout l'écran */
+    background-attachment: fixed; /* optionnel : image fixe lors du scroll */
+    padding: 5rem 0 4rem;
+    margin-bottom: 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .categories-hero::before {
+    content: "";
+    position: absolute;
+    top: -30%;
+    left: -10%;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(
+      circle,
+      rgba(255, 255, 255, 0.15) 0%,
+      transparent 70%
+    );
+    animation: pulse 8s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.5;
+    }
+    50% {
+      transform: scale(1.2);
+      opacity: 0.8;
+    }
+  }
+
+  .hero-title {
+    color: white;
+    font-size: 3.5rem;
+    font-weight: 900;
+    margin-bottom: 1rem;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    letter-spacing: -1px;
+  }
+
+  .hero-subtitle {
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 1.3rem;
+    font-weight: 400;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  /* Barre de recherche */
+  .search-bar-wrapper {
+    max-width: 700px;
+    margin: 3rem auto 0;
+    position: relative;
+  }
+
+  .search-input-modern {
+    width: 100%;
+    padding: 1.2rem 4rem 1.2rem 2rem;
+    border: none;
+    border-radius: 60px;
+    font-size: 1.05rem;
+    background: white;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+    transition: all 0.3s ease;
+  }
+
+  .search-input-modern:focus {
+    outline: none;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+    transform: translateY(-3px);
+  }
+
+  .search-btn-modern {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: linear-gradient(135deg, #667eea, #103be5ff);
+    border: none;
+    color: white;
+    border-radius: 50px;
+    padding: 0.8rem 2rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+  }
+
+  .search-btn-modern:hover {
+    transform: translateY(-50%) scale(1.05);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+  }
+
+  /* Stats Section */
+  .stats-section {
+    background: white;
+    padding: 3rem 0;
+    margin-bottom: 4rem;
+    box-shadow: 0 5px 30px rgba(0, 0, 0, 0.05);
+  }
+
+  .stat-card {
+    text-align: center;
+    padding: 1.5rem;
+  }
+
+  .stat-icon {
+    width: 70px;
+    height: 70px;
+    margin: 0 auto 1rem;
+    background: linear-gradient(135deg, #00d4aa, #00ab8e);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: white;
+    box-shadow: 0 8px 25px rgba(0, 212, 170, 0.3);
+  }
+
+  .stat-number {
+    font-size: 2.5rem;
+    font-weight: 900;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.5rem;
+  }
+
+  .stat-label {
+    color: #7f8c8d;
+    font-size: 1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Grid de catégories */
+  .categories-grid {
+    padding: 2rem 0 5rem;
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 4rem;
+  }
+
+  .section-title {
+    font-size: 2.8rem;
+    font-weight: 900;
+    color: var(--dark-slate);
+    margin-bottom: 1rem;
+    letter-spacing: -1px;
+  }
+
+  .section-description {
+    font-size: 1.2rem;
+    color: #7f8c8d;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  /* Cards de catégories */
+  .category-card {
+    background: white;
+    border-radius: 25px;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    height: 100%;
+    position: relative;
+    border: 2px solid transparent;
+    cursor: pointer;
+  }
+
+  .category-card:hover {
+    transform: translateY(-15px) scale(1.02);
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+    border-color: #667eea;
+  }
+
+  /* Image de la catégorie */
+  .category-image-wrapper {
+    position: relative;
+    height: 250px;
+    overflow: hidden;
+    background: linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 100%);
+  }
+
+  .category-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s ease;
+  }
+
+  .category-card:hover .category-image {
+    transform: scale(1.15) rotate(2deg);
+  }
+
+  /* Badge produits */
+  .products-badge {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: linear-gradient(135deg, #00d4aa, #00ab8e);
+    color: white;
+    padding: 8px 18px;
+    border-radius: 50px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    box-shadow: 0 5px 15px rgba(0, 212, 170, 0.4);
+    z-index: 2;
+  }
+
+  /* Overlay gradient */
+  .category-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 50%;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  .category-card:hover .category-overlay {
+    opacity: 1;
+  }
+
+  /* Corps de la card */
+  .category-body {
+    padding: 2rem;
+    position: relative;
+  }
+
+  .category-icon {
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    color: white;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+    transition: all 0.3s ease;
+  }
+
+  .category-card:hover .category-icon {
+    transform: scale(1.1) rotate(-5deg);
+  }
+
+  .category-name {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--dark-slate);
+    margin-bottom: 1rem;
+    line-height: 1.2;
+  }
+
+  .category-description {
+    color: #7f8c8d;
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+    font-size: 0.95rem;
+  }
+
+  .category-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 1rem;
+    border-top: 2px solid #f1f3f5;
+  }
+
+  .products-count {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #667eea;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  .view-btn {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    padding: 10px 25px;
+    border-radius: 50px;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+  }
+
+  .view-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    color: white;
+  }
+
+  /* État vide */
+  .empty-state {
+    text-align: center;
+    padding: 6rem 2rem;
+  }
+
+  .empty-icon {
+    font-size: 6rem;
+    color: #e9ecef;
+    margin-bottom: 2rem;
+  }
+
+  .empty-title {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--dark-slate);
+    margin-bottom: 1rem;
+  }
+
+  .empty-text {
+    font-size: 1.2rem;
+    color: #7f8c8d;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* Animations */
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(40px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .category-card {
+    animation: fadeInUp 0.6s ease-out;
+  }
+
+  .category-card:nth-child(1) {
+    animation-delay: 0.1s;
+  }
+  .category-card:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .category-card:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  .category-card:nth-child(4) {
+    animation-delay: 0.4s;
+  }
+  .category-card:nth-child(5) {
+    animation-delay: 0.5s;
+  }
+  .category-card:nth-child(6) {
+    animation-delay: 0.6s;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .hero-title {
+      font-size: 2.2rem;
+    }
+
+    .hero-subtitle {
+      font-size: 1.1rem;
+    }
+
+    .section-title {
+      font-size: 2rem;
+    }
+
+    .category-image-wrapper {
+      height: 200px;
+    }
+
+    .search-btn-modern {
+      position: static;
+      transform: none;
+      width: 100%;
+      margin-top: 1rem;
+    }
+
+    .stat-number {
+      font-size: 2rem;
+    }
+  }
+</style>
+{% endblock %} {% block content %}
+<!-- Hero Section -->
+<section class="categories-hero">
+  <div class="container position-relative text-center text-white">
+    <h1 class="hero-title">Explorez nos catégories</h1>
+    <p class="hero-subtitle">
+      Découvrez une large sélection de produits organisés par catégories pour
+      faciliter vos achats
+    </p>
+
+    <!-- Barre de recherche -->
+    <form method="get" class="search-bar-wrapper">
+      <input
+        type="search"
+        name="q"
+        class="search-input-modern"
+        placeholder="Rechercher une catégorie..."
+        value="{{ request.GET.q }}"
+      />
+      <button type="submit" class="search-btn-modern">
+        <i class="fas fa-search me-2"></i>Rechercher
+      </button>
+    </form>
+  </div>
+</section>
+
+<!-- Grid de catégories -->
+<section class="categories-grid">
+  <div class="container">
+    <div class="section-header">
+      <h2 class="section-title">Toutes nos catégories</h2>
+      <p class="section-description">
+        Choisissez parmi nos catégories soigneusement organisées
+      </p>
+    </div>
+
+    <div class="row g-4">
+      {% for categorie in categories %}
+      <div class="col-lg-4 col-md-6">
+        <div class="category-card">
+          <!-- Image -->
+          <div class="category-image-wrapper">
+            {% if categorie.image %}
+            <img
+              src="{{ categorie.image.url }}"
+              class="category-image"
+              alt="{{ categorie.nom }}"
+            />
+            {% else %}
+            <img
+              src="https://images.unsplash.com/photo-1534723452862-4c874018d66d?w=500&h=400&fit=crop"
+              class="category-image"
+              alt="{{ categorie.nom }}"
+            />
+            {% endif %}
+
+            <!-- Badge nombre de produits -->
+            <span class="products-badge">
+              {{ categorie.produits.count }} produit{{
+              categorie.produits.count|pluralize }}
+            </span>
+
+            <!-- Overlay -->
+            <div class="category-overlay"></div>
+          </div>
+
+          <!-- Corps de la card -->
+          <div class="category-body">
+            <!-- Icône -->
+            <div class="category-icon">
+              <i class="fas fa-shopping-basket"></i>
+            </div>
+
+            <!-- Nom -->
+            <h3 class="category-name">{{ categorie.nom }}</h3>
+
+            <!-- Description -->
+            {% if categorie.description %}
+            <p class="category-description">
+              {{ categorie.description|truncatewords:15 }}
+            </p>
+            {% else %}
+            <p class="category-description">
+              Découvrez notre sélection de produits {{ categorie.nom|lower }}
+            </p>
+            {% endif %}
+
+            <!-- Meta info -->
+            <div class="category-meta">
+              <div class="products-count">
+                <i class="fas fa-box"></i>
+                <span>{{ categorie.produits.count }} articles</span>
+              </div>
+              <a
+                href="{% url 'catalogue:catalogue' %}?categorie={{ categorie.id }}"
+                class="view-btn"
+              >
+                Voir
+                <i class="fas fa-arrow-right"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12">
+        <div class="empty-state">
+          <div class="empty-icon">
+            <i class="fas fa-inbox"></i>
+          </div>
+          <h3 class="empty-title">Aucune catégorie trouvée</h3>
+          <p class="empty-text">
+            {% if request.GET.q %} Aucun résultat pour "{{ request.GET.q }}".
+            Essayez une autre recherche. {% else %} Il n'y a pas encore de
+            catégories disponibles. {% endif %}
+          </p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

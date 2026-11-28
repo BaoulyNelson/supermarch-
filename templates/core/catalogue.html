@@ -1,0 +1,527 @@
+{% extends 'core/base_public.html' %} {% load static %} {% block extra_css %}
+<style>
+  /* Palette de couleurs vibrante et moderne */
+  :root {
+    --accent-coral: #ff6b6b;
+    --accent-purple: #6c5ce7;
+    --accent-orange: #fd79a8;
+    --dark-navy: #2d3436;
+    --soft-white: #fefefe;
+    --light-cream: #f8f9fa;
+  }
+
+  /* Hero Section du catalogue */
+  .catalogue-hero {
+    background: url("https://images.unsplash.com/photo-1601599963565-b7ba29c8e3ff?w=600&auto=format&fit=crop&q=60")
+      no-repeat center center;
+    background-size: cover; /* couvre tout l'écran */
+    background-attachment: fixed; /* optionnel : image fixe lors du scroll */
+
+    padding: 4rem 0 3rem;
+    margin-bottom: 3rem;
+    height: 50vh;
+  }
+
+  .catalogue-hero::before {
+    content: "";
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 500px;
+    height: 500px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    animation: float 6s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-30px);
+    }
+  }
+
+  .catalogue-hero h1 {
+    color: white;
+    font-size: 3rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+    text-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+  }
+
+  .catalogue-hero p {
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 1.2rem;
+  }
+
+  /* Barre de recherche moderne */
+  .search-wrapper {
+    position: relative;
+    max-width: 600px;
+    margin: 2rem auto 0;
+  }
+
+  .search-input {
+    border: none;
+    border-radius: 50px;
+    padding: 1rem 3.5rem 1rem 1.5rem;
+    font-size: 1rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    background: white;
+    transition: all 0.3s ease;
+  }
+
+  .search-input:focus {
+    outline: none;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+    transform: translateY(-2px);
+  }
+
+  .search-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background-color: #0d6efd;
+
+    color: white;
+    border-radius: 50px;
+    padding: 0.7rem 2rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+  }
+
+  .search-btn:hover {
+    transform: translateY(-50%) scale(1.05);
+    box-shadow: 0 5px 15px rgba(108, 92, 231, 0.4);
+  }
+
+  /* Cards produits premium */
+  .product-card {
+    border: none;
+    border-radius: 20px;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    background: white;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+    position: relative;
+  }
+
+  .product-card:hover {
+    transform: translateY(-15px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+  }
+
+  /* Badge catégorie */
+  .category-badge {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    background: linear-gradient(
+      135deg,
+      var(--accent-coral),
+      var(--accent-orange)
+    );
+    color: white;
+    padding: 6px 16px;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    z-index: 2;
+    box-shadow: 0 4px 10px rgba(255, 107, 107, 0.3);
+  }
+
+  /* Image produit */
+  .product-image-wrapper {
+    position: relative;
+    overflow: hidden;
+    height: 280px;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  }
+
+  .product-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s ease;
+  }
+
+  .product-card:hover .product-image {
+    transform: scale(1.1);
+  }
+
+  /* Overlay au hover */
+  .product-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      135deg,
+      rgba(108, 92, 231, 0.9),
+      rgba(255, 107, 107, 0.9)
+    );
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .product-card:hover .product-overlay {
+    opacity: 1;
+  }
+
+  .quick-view-btn {
+    background: white;
+    color: var(--accent-purple);
+    border: none;
+    padding: 12px 30px;
+    border-radius: 50px;
+    font-weight: 600;
+    transform: translateY(20px);
+    opacity: 0;
+    transition: all 0.3s ease;
+  }
+
+  .product-card:hover .quick-view-btn {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  /* Corps de la card */
+  .product-body {
+    padding: 1.5rem;
+  }
+
+  .product-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--dark-navy);
+    margin-bottom: 0.5rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .product-category {
+    color: #636e72;
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .product-price {
+    font-size: 1.8rem;
+    font-weight: 800;
+    background: linear-gradient(
+      135deg,
+      var(--accent-purple),
+      var(--accent-coral)
+    );
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Boutons d'action */
+  .btn-detail {
+    border: 2px solid var(--accent-purple);
+    color: var(--accent-purple);
+    background: white;
+    padding: 10px 24px;
+    border-radius: 50px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .btn-detail:hover {
+    background: var(--accent-purple);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(108, 92, 231, 0.3);
+  }
+
+  .btn-cart {
+    background: linear-gradient(
+      135deg,
+      var(--accent-coral),
+      var(--accent-orange)
+    );
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 50px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+  }
+
+  .btn-cart:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(255, 107, 107, 0.4);
+  }
+
+  /* Section vide */
+  .empty-state {
+    text-align: center;
+    padding: 5rem 2rem;
+  }
+
+  .empty-icon {
+    font-size: 5rem;
+    color: #dfe6e9;
+    margin-bottom: 1.5rem;
+  }
+
+  .empty-title {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--dark-navy);
+    margin-bottom: 1rem;
+  }
+
+  .empty-text {
+    color: #636e72;
+    font-size: 1.1rem;
+  }
+
+  /* Pagination moderne */
+  .pagination-modern {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 4rem;
+  }
+
+  .page-btn {
+    border: none;
+    background: white;
+    color: var(--dark-navy);
+    padding: 12px 24px;
+    border-radius: 50px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .page-btn:hover {
+    background: linear-gradient(
+      135deg,
+      var(--accent-purple),
+      var(--accent-coral)
+    );
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(108, 92, 231, 0.3);
+  }
+
+  .page-btn.active {
+    background: linear-gradient(
+      135deg,
+      var(--accent-purple),
+      var(--accent-coral)
+    );
+    color: white;
+  }
+
+  /* Animations */
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .product-card {
+    animation: fadeInUp 0.6s ease-out;
+  }
+
+  .product-card:nth-child(1) {
+    animation-delay: 0.1s;
+  }
+  .product-card:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .product-card:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  .product-card:nth-child(4) {
+    animation-delay: 0.4s;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .catalogue-hero h1 {
+      font-size: 2rem;
+    }
+
+    .product-image-wrapper {
+      height: 220px;
+    }
+
+    .search-btn {
+      position: static;
+      transform: none;
+      width: 100%;
+      margin-top: 1rem;
+    }
+
+    .search-wrapper {
+      max-width: 100%;
+    }
+  }
+</style>
+{% endblock %} {% block content %}
+<!-- Hero Section -->
+<section class="catalogue-hero">
+  <div class="container position-relative">
+    <div class="text-center text-white">
+      <h1>Découvrez nos produits</h1>
+      <p>Des articles de qualité pour tous vos besoins</p>
+
+      <!-- Barre de recherche -->
+      <form method="get" class="search-wrapper">
+        <input
+          type="text"
+          name="q"
+          class="form-control search-input"
+          placeholder="Rechercher un produit, une catégorie..."
+          value="{{ request.GET.q }}"
+        />
+        <button type="submit" class="search-btn">
+          <i class="fas fa-search me-2"></i>Rechercher
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Grille de produits -->
+<section class="container pb-5">
+  <div class="row g-4">
+    {% for produit in produits %}
+    <div class="col-lg-3 col-md-4 col-sm-6">
+      <div class="card product-card h-100">
+        <!-- Badge catégorie -->
+        <span class="category-badge">{{ produit.categorie.nom }}</span>
+
+        <!-- Image -->
+        <div class="product-image-wrapper">
+          {% if produit.image_principale %}
+          <img
+            src="{{ produit.image_principale.url }}"
+            class="product-image"
+            alt="{{ produit.nom }}"
+          />
+          {% else %}
+          <img
+            src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&h=400&fit=crop"
+            class="product-image"
+            alt="{{ produit.nom }}"
+          />
+          {% endif %}
+
+          <!-- Overlay au hover -->
+          <div class="product-overlay">
+            <a
+              href="{% url 'catalogue:detail_produit_public' produit.slug %}"
+              class="quick-view-btn"
+            >
+              <i class="fas fa-eye me-2"></i>Vue rapide
+            </a>
+          </div>
+        </div>
+
+        <!-- Corps de la card -->
+        <div class="product-body">
+          <h6 class="product-title">{{ produit.nom }}</h6>
+          <p class="product-category">{{ produit.categorie.nom }}</p>
+          <p class="product-price">{{ produit.prix_vente }} HTG</p>
+
+          <!-- Actions -->
+          <div class="d-flex gap-2 align-items-center">
+            <a
+              href="{% url 'catalogue:detail_produit_public' produit.slug %}"
+              class="btn-detail flex-shrink-0"
+            >
+              <i class="fas fa-info-circle me-1"></i>Détails
+            </a>
+
+            <form
+              method="post"
+              action="{% url 'commandes:ajouter_au_panier' %}"
+              class="flex-grow-1"
+            >
+              {% csrf_token %}
+              <input type="hidden" name="produit_id" value="{{ produit.id }}" />
+              <input type="hidden" name="quantite" value="1" />
+              <button type="submit" class="btn-cart w-100">
+                <i class="fas fa-shopping-cart me-1"></i>Ajouter
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+      <div class="empty-state">
+        <div class="empty-icon">
+          <i class="fas fa-box-open"></i>
+        </div>
+        <h3 class="empty-title">Aucun produit trouvé</h3>
+        <p class="empty-text">
+          {% if request.GET.q %} Aucun résultat pour "{{ request.GET.q }}".
+          Essayez une autre recherche. {% else %} Il n'y a pas encore de
+          produits disponibles. {% endif %}
+        </p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Pagination -->
+  {% if produits.has_other_pages %}
+  <nav class="pagination-modern">
+    {% if produits.has_previous %}
+    <a
+      href="?page={{ produits.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}"
+      class="page-btn"
+    >
+      <i class="fas fa-chevron-left me-2"></i>Précédent
+    </a>
+    {% endif %}
+
+    <span class="page-btn active">
+      Page {{ produits.number }} / {{ produits.paginator.num_pages }}
+    </span>
+
+    {% if produits.has_next %}
+    <a
+      href="?page={{ produits.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}"
+      class="page-btn"
+    >
+      Suivant<i class="fas fa-chevron-right ms-2"></i>
+    </a>
+    {% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

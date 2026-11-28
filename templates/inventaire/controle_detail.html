@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Contrôle qualité – {{ controle.ligne_inventaire.stock.produit.nom }}{% endblock %}
+
+{% block content %}
+<div class="container-xl py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2"
+       style="padding-bottom:1rem; border-bottom:1px solid #e9ecef;">
+    <div>
+      <h2 class="fw-bold mb-1">
+        <i class="fas fa-clipboard-check text-info me-2"></i>Contrôle qualité
+      </h2>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0 small">
+          <li class="breadcrumb-item"><a href="{% url 'inventaire:liste_controles' %}">Contrôles qualité</a></li>
+          <li class="breadcrumb-item active">{{ controle.ligne_inventaire.stock.produit.nom }}</li>
+        </ol>
+      </nav>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'inventaire:controle_update' controle.pk %}" class="btn btn-outline-primary">
+        <i class="fas fa-edit me-1"></i>Modifier
+      </a>
+      <a href="{% url 'inventaire:detail' controle.inventaire.pk %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i>Retour à l'inventaire
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- Résultat principal -->
+    <div class="col-xl-8">
+      <div class="card border-0 shadow-sm mb-4" style="border-radius:.875rem;
+        {% if controle.resultat == 'conforme' %}border-left:5px solid #198754 !important;
+        {% elif controle.resultat == 'non_conforme' %}border-left:5px solid #dc3545 !important;
+        {% else %}border-left:5px solid #fd7e14 !important;{% endif %}">
+        <div class="card-body p-4">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div style="font-size:2.5rem;">
+              {% if controle.resultat == 'conforme' %}✅
+              {% elif controle.resultat == 'non_conforme' %}❌
+              {% else %}⚠️{% endif %}
+            </div>
+            <div>
+              <div class="fw-bold fs-5">{{ controle.get_resultat_display }}</div>
+              <div class="text-muted">{{ controle.ligne_inventaire.stock.produit.nom }}</div>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <div class="text-muted small">État de l'emballage</div>
+              <div class="fw-semibold">{{ controle.etat_emballage|default:"Non renseigné" }}</div>
+            </div>
+            <div class="col-sm-6">
+              <div class="text-muted small">État du produit</div>
+              <div class="fw-semibold">{{ controle.etat_produit|default:"Non renseigné" }}</div>
+            </div>
+            <div class="col-12">
+              <div class="text-muted small">Péremption vérifiée</div>
+              <div class="fw-semibold">
+                {% if controle.date_peremption_verifiee %}
+                  <i class="fas fa-check-circle text-success me-1"></i>Oui
+                {% else %}
+                  <i class="fas fa-times-circle text-muted me-1"></i>Non
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          {% if controle.observations %}
+          <div class="mt-4">
+            <div class="text-muted small fw-bold mb-1 text-uppercase" style="letter-spacing:.05em;">Observations</div>
+            <div class="bg-light rounded p-3">{{ controle.observations }}</div>
+          </div>
+          {% endif %}
+
+          {% if controle.photo %}
+          <div class="mt-4">
+            <div class="text-muted small fw-bold mb-2 text-uppercase" style="letter-spacing:.05em;">Photo</div>
+            <img src="{{ controle.photo.url }}" alt="Photo du contrôle"
+                 class="img-fluid rounded shadow-sm" style="max-height:250px;">
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Infos latérales -->
+    <div class="col-xl-4">
+      <div class="card border-0 shadow-sm" style="border-radius:.875rem;">
+        <div class="card-header bg-white border-bottom px-4 py-3 fw-semibold">
+          <i class="fas fa-info-circle me-2 text-muted"></i>Informations
+        </div>
+        <div class="card-body p-0">
+          <table class="table table-sm table-borderless mb-0" style="font-size:.875rem;">
+            <tr>
+              <td class="ps-4 text-muted">Inventaire</td>
+              <td class="pe-4 text-end">
+                <a href="{% url 'inventaire:detail' controle.inventaire.pk %}" class="text-decoration-none fw-semibold">
+                  {{ controle.inventaire.numero_inventaire }}
+                </a>
+              </td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Contrôleur</td>
+              <td class="pe-4 text-end fw-semibold">
+                {{ controle.controleur.get_full_name|default:controle.controleur.username }}
+              </td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Date</td>
+              <td class="pe-4 text-end">{{ controle.date_controle|date:"d/m/Y H:i" }}</td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Entrepôt</td>
+              <td class="pe-4 text-end">{{ controle.inventaire.entrepot.nom }}</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

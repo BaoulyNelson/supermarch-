@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Contrôles Qualité{% endblock %}
+
+{% block content %}
+<div class="container-xl py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="fas fa-clipboard-check text-info me-2"></i>Contrôles Qualité</h2>
+      <p class="text-muted mb-0">{{ controles.count }} contrôle{{ controles.count|pluralize }}</p>
+    </div>
+    <a href="{% url 'inventaire:controle_creer' %}" class="btn btn-info text-white">
+      <i class="fas fa-plus me-1"></i>Nouveau contrôle
+    </a>
+  </div>
+
+  <!-- Filtres -->
+  <form method="get" class="card border-0 shadow-sm mb-4 p-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Inventaire</label>
+        <select name="inventaire" class="form-select form-select-sm">
+          <option value="">Tous</option>
+          {% for inv in inventaires %}
+          <option value="{{ inv.pk }}" {% if request.GET.inventaire == inv.pk|stringformat:"s" %}selected{% endif %}>
+            {{ inv.numero_inventaire }} — {{ inv.entrepot.nom }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Résultat</label>
+        <select name="resultat" class="form-select form-select-sm">
+          <option value="">Tous</option>
+          <option value="conforme"     {% if request.GET.resultat == 'conforme' %}selected{% endif %}>Conforme</option>
+          <option value="non_conforme" {% if request.GET.resultat == 'non_conforme' %}selected{% endif %}>Non conforme</option>
+          <option value="reserve"      {% if request.GET.resultat == 'reserve' %}selected{% endif %}>Avec réserve</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-primary btn-sm w-100">
+          <i class="fas fa-filter me-1"></i>Filtrer
+        </button>
+      </div>
+      <div class="col-md-2">
+        <a href="{% url 'inventaire:liste_controles' %}" class="btn btn-outline-secondary btn-sm w-100">
+          Réinitialiser
+        </a>
+      </div>
+    </div>
+  </form>
+
+  {% if controles %}
+  <div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Produit</th>
+            <th>Inventaire</th>
+            <th>Résultat</th>
+            <th>Contrôleur</th>
+            <th>Péremption vérifiée</th>
+            <th>Date</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in controles %}
+          <tr>
+            <td class="fw-semibold">{{ c.ligne_inventaire.stock.produit.nom }}</td>
+            <td class="text-muted small">{{ c.inventaire.numero_inventaire }}</td>
+            <td>
+              {% if c.resultat == 'conforme' %}
+                <span class="badge bg-success">Conforme</span>
+              {% elif c.resultat == 'non_conforme' %}
+                <span class="badge bg-danger">Non conforme</span>
+              {% else %}
+                <span class="badge bg-warning text-dark">Avec réserve</span>
+              {% endif %}
+            </td>
+            <td class="text-muted small">{{ c.controleur.get_full_name|default:c.controleur.username }}</td>
+            <td class="text-center">
+              {% if c.date_peremption_verifiee %}
+                <i class="fas fa-check-circle text-success"></i>
+              {% else %}
+                <i class="fas fa-times-circle text-muted"></i>
+              {% endif %}
+            </td>
+            <td class="text-muted small">{{ c.date_controle|date:"d/m/Y H:i" }}</td>
+            <td class="text-end">
+              <a href="{% url 'inventaire:detail_controle' c.pk %}" class="btn btn-sm btn-outline-info me-1">
+                <i class="fas fa-eye"></i>
+              </a>
+              <a href="{% url 'inventaire:controle_update' c.pk %}" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-edit"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% else %}
+  <div class="text-center py-5">
+    <i class="fas fa-clipboard-check fa-4x text-muted mb-3"></i>
+    <h4 class="text-muted">Aucun contrôle qualité</h4>
+    <a href="{% url 'inventaire:controle_creer' %}" class="btn btn-info text-white mt-2">
+      <i class="fas fa-plus me-1"></i>Créer le premier contrôle
+    </a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

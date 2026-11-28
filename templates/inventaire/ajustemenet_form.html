@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ action }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .form-card { border:none; border-radius:.875rem; box-shadow:0 2px 12px rgba(0,0,0,.07); }
+  .form-card .card-header { background:#fff; border-bottom:1px solid #e9ecef;
+    border-radius:.875rem .875rem 0 0; padding:1.1rem 1.5rem; font-weight:600; }
+  .form-label { font-weight:600; font-size:.875rem; }
+  .field-error { font-size:.8rem; color:#dc3545; margin-top:.2rem; }
+
+  /* Indicateur quantité live */
+  #preview-box { border-radius:.75rem; padding:1rem 1.25rem;
+                 font-size:.95rem; transition:background .2s; }
+  #preview-box.positif { background:#d1e7dd; color:#0a3622; }
+  #preview-box.negatif { background:#f8d7da; color:#58151c; }
+  #preview-box.neutre  { background:#e9ecef; color:#495057; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-xl py-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2"
+       style="padding-bottom:1rem; border-bottom:1px solid #e9ecef;">
+    <div>
+      <h2 class="fw-bold mb-1">
+        <i class="fas fa-sliders text-warning me-2"></i>{{ action }}
+      </h2>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0 small">
+          <li class="breadcrumb-item"><a href="{% url 'inventaire:ajustements' %}">Ajustements</a></li>
+          {% if ajustement %}
+          <li class="breadcrumb-item">
+            <a href="{% url 'inventaire:detail_ajustement' ajustement.pk %}">{{ ajustement.numero_ajustement }}</a>
+          </li>
+          <li class="breadcrumb-item active">Modifier</li>
+          {% else %}
+          <li class="breadcrumb-item active">Créer</li>
+          {% endif %}
+        </ol>
+      </nav>
+    </div>
+    <a href="{% url 'inventaire:ajustements' %}" class="btn btn-outline-secondary">
+      <i class="fas fa-arrow-left me-1"></i>Retour
+    </a>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+      {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="row g-4">
+
+    <!-- Formulaire -->
+    <div class="col-xl-8">
+      <div class="card form-card">
+        <div class="card-header">
+          <i class="fas fa-pen me-2 text-muted"></i>Détails de l'ajustement
+        </div>
+        <div class="card-body p-4">
+          <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger py-2 mb-3">
+              {% for e in form.non_field_errors %}<div><i class="fas fa-times-circle me-1"></i>{{ e }}</div>{% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Stock -->
+            <div class="mb-4">
+              <label for="{{ form.stock.id_for_label }}" class="form-label">
+                Stock concerné <span class="text-danger">*</span>
+              </label>
+              {{ form.stock }}
+              {% if form.stock.errors %}
+              <div class="field-error"><i class="fas fa-exclamation-circle me-1"></i>{% for e in form.stock.errors %}{{ e }}{% endfor %}</div>
+              {% endif %}
+            </div>
+
+            <!-- Ligne inventaire (optionnel) -->
+            <div class="mb-4">
+              <label for="{{ form.ligne_inventaire.id_for_label }}" class="form-label">
+                Lié à une ligne d'inventaire
+                <span class="text-muted fw-normal">(optionnel)</span>
+              </label>
+              {{ form.ligne_inventaire }}
+            </div>
+
+            <!-- Quantité + preview live -->
+            <div class="mb-4">
+              <label for="{{ form.quantite_ajustement.id_for_label }}" class="form-label">
+                Quantité d'ajustement <span class="text-danger">*</span>
+              </label>
+              {{ form.quantite_ajustement }}
+              <div class="form-text">Valeur positive = augmentation &nbsp;|&nbsp; Valeur négative = diminution</div>
+              {% if form.quantite_ajustement.errors %}
+              <div class="field-error"><i class="fas fa-exclamation-circle me-1"></i>{% for e in form.quantite_ajustement.errors %}{{ e }}{% endfor %}</div>
+              {% endif %}
+              <!-- Preview -->
+              <div id="preview-box" class="mt-3 neutre d-none">
+                <i class="fas fa-calculator me-2"></i>
+                <span id="preview-text">—</span>
+              </div>
+            </div>
+
+            <!-- Motif -->
+            <div class="mb-4">
+              <label for="{{ form.motif.id_for_label }}" class="form-label">
+                Motif <span class="text-danger">*</span>
+              </label>
+              {{ form.motif }}
+              {% if form.motif.errors %}
+              <div class="field-error"><i class="fas fa-exclamation-circle me-1"></i>{% for e in form.motif.errors %}{{ e }}{% endfor %}</div>
+              {% endif %}
+            </div>
+
+            <!-- Description -->
+            <div class="mb-4">
+              <label for="{{ form.description.id_for_label }}" class="form-label">
+                Description <span class="text-danger">*</span>
+              </label>
+              {{ form.description }}
+              {% if form.description.errors %}
+              <div class="field-error"><i class="fas fa-exclamation-circle me-1"></i>{% for e in form.description.errors %}{{ e }}{% endfor %}</div>
+              {% endif %}
+            </div>
+
+            <!-- Document justificatif -->
+            <div class="mb-4">
+              <label for="{{ form.document_justificatif.id_for_label }}" class="form-label">
+                Document justificatif
+                <span class="text-muted fw-normal">(optionnel)</span>
+              </label>
+              {{ form.document_justificatif }}
+              {% if ajustement.document_justificatif %}
+              <div class="form-text">
+                Fichier actuel :
+                <a href="{{ ajustement.document_justificatif.url }}" target="_blank">
+                  {{ ajustement.document_justificatif.name }}
+                </a>
+              </div>
+              {% endif %}
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+              <button type="submit" class="btn btn-warning fw-semibold px-4">
+                <i class="fas fa-save me-2"></i>{{ action }}
+              </button>
+              <a href="{% url 'inventaire:ajustements' %}" class="btn btn-outline-secondary px-4">
+                <i class="fas fa-times me-2"></i>Annuler
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Aide -->
+    <div class="col-xl-4">
+      <div class="card form-card" style="position:sticky; top:1.5rem;">
+        <div class="card-header">
+          <i class="fas fa-circle-info me-2 text-muted"></i>Guide des motifs
+        </div>
+        <div class="card-body px-4 py-3" style="font-size:.85rem;">
+          {% for code, label in form.fields.motif.choices %}
+          {% if code %}
+          <div class="d-flex gap-2 align-items-start py-2 border-bottom">
+            <i class="fas fa-tag text-warning mt-1"></i>
+            <div><strong>{{ label }}</strong></div>
+          </div>
+          {% endif %}
+          {% endfor %}
+
+          <div class="alert alert-info mt-3 py-2 small">
+            <i class="fas fa-info-circle me-1"></i>
+            Un ajustement <strong>modifie immédiatement</strong> la quantité disponible en stock.
+            Tout ajustement doit être justifié.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function(){
+  // Classes Bootstrap sur les widgets
+  document.querySelectorAll('form input:not([type=hidden]), form textarea, form select').forEach(function(el){
+    if(el.type === 'file') return;
+    el.classList.add(el.tagName === 'SELECT' ? 'form-select' : 'form-control');
+    if(el.closest('.mb-4')?.querySelector('.field-error')) el.classList.add('is-invalid');
+  });
+
+  // Preview live de l'ajustement
+  const qtyInput   = document.getElementById('id_quantite_ajustement');
+  const previewBox = document.getElementById('preview-box');
+  const previewTxt = document.getElementById('preview-text');
+
+  if(qtyInput){
+    qtyInput.addEventListener('input', function(){
+      const val = parseInt(this.value, 10);
+      previewBox.classList.remove('d-none', 'positif', 'negatif', 'neutre');
+      if(isNaN(val) || val === 0){
+        previewBox.classList.add('neutre');
+        previewTxt.textContent = 'Entrez une quantité non nulle.';
+      } else if(val > 0){
+        previewBox.classList.add('positif');
+        previewTxt.textContent = `+${val} unités seront ajoutées au stock.`;
+      } else {
+        previewBox.classList.add('negatif');
+        previewTxt.textContent = `${val} unités seront retirées du stock.`;
+      }
+    });
+  }
+})();
+</script>
+{% endblock %}

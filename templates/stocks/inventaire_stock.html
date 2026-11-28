@@ -1,0 +1,121 @@
+
+<!-- templates/stocks/inventaire_stock.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Inventaire - {{ stock.produit.nom }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-clipboard-check"></i> Inventaire de Stock</h1>
+        <a href="{% url 'stocks:detail_stock' stock.pk %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Retour
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <h5><i class="fas fa-info-circle"></i> Informations du Stock</h5>
+                        <p><strong>Produit:</strong> {{ stock.produit.nom }}</p>
+                        {% if stock.variante %}
+                        <p><strong>Variante:</strong> {{ stock.variante.valeur }}</p>
+                        {% endif %}
+                        <p><strong>Entrepôt:</strong> {{ stock.entrepot.nom }} ({{ stock.entrepot.code }})</p>
+                        {% if stock.rayon %}
+                        <p><strong>Rayon:</strong> {{ stock.rayon.nom }} ({{ stock.rayon.code }})</p>
+                        {% endif %}
+                        {% if stock.emplacement %}
+                        <p><strong>Emplacement:</strong> {{ stock.emplacement }}</p>
+                        {% endif %}
+                        <hr>
+                        <h4>Quantité théorique: <span class="badge badge-primary">{{ stock.quantite_disponible }}</span></h4>
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="form-group">
+                            <label for="quantite_physique">
+                                Quantité Physique Comptée <span class="text-danger">*</span>
+                            </label>
+                            <input type="number" name="quantite_physique" id="quantite_physique" 
+                                   class="form-control form-control-lg" min="0" required autofocus>
+                            <small class="form-text text-muted">
+                                Entrez la quantité réelle comptée lors de l'inventaire
+                            </small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="motif">Notes / Observations</label>
+                            <textarea name="motif" id="motif" class="form-control" rows="3" 
+                                      placeholder="Notes sur l'inventaire...">Inventaire du {{ 'now'|date:"d/m/Y" }}</textarea>
+                        </div>
+
+                        <div id="ecartAlert" class="alert alert-warning" style="display:none;">
+                            <h5><i class="fas fa-exclamation-triangle"></i> Écart Détecté</h5>
+                            <p id="ecartMessage"></p>
+                        </div>
+
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-success btn-lg btn-block">
+                                <i class="fas fa-save"></i> Valider l'Inventaire
+                            </button>
+                            <a href="{% url 'stocks:detail_stock' stock.pk %}" class="btn btn-secondary btn-block">
+                                Annuler
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header bg-secondary text-white">
+                    <h6><i class="fas fa-lightbulb"></i> Conseils pour l'Inventaire</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="small mb-0">
+                        <li>Comptez physiquement tous les articles dans l'emplacement indiqué</li>
+                        <li>Vérifiez que les articles correspondent bien au produit</li>
+                        <li>En cas d'écart important, recomptez avant de valider</li>
+                        <li>L'écart sera automatiquement enregistré comme un ajustement</li>
+                        <li>Ajoutez des notes pour expliquer tout écart significatif</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const quantiteTheorique = {{ stock.quantite_disponible }};
+    const inputQuantite = document.getElementById('quantite_physique');
+    const ecartAlert = document.getElementById('ecartAlert');
+    const ecartMessage = document.getElementById('ecartMessage');
+
+    inputQuantite.addEventListener('input', function() {
+        const quantitePhysique = parseInt(this.value) || 0;
+        const ecart = quantitePhysique - quantiteTheorique;
+
+        if (ecart !== 0) {
+            ecartAlert.style.display = 'block';
+            if (ecart > 0) {
+                ecartMessage.innerHTML = `<strong>Excédent de ${ecart} unité(s)</strong><br>
+                    Quantité physique supérieure à la quantité théorique.`;
+                ecartAlert.className = 'alert alert-info';
+            } else {
+                ecartMessage.innerHTML = `<strong>Manquant: ${Math.abs(ecart)} unité(s)</strong><br>
+                    Quantité physique inférieure à la quantité théorique.`;
+                ecartAlert.className = 'alert alert-warning';
+            }
+        } else {
+            ecartAlert.style.display = 'none';
+        }
+    });
+});
+</script>
+{% endblock %}

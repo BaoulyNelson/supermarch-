@@ -1,0 +1,839 @@
+{% extends 'accounts/authenticated.html' %}
+
+{% load static %}
+
+{% block title %}Paramètres | Baouly{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+      --primary-gradient: linear-gradient(135deg, #a8e063 0%, #56ab2f 100%);
+        --card-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    }
+
+body {
+    background: url('https://images.unsplash.com/photo-1583258292688-d0213dc5a3a8?w=1200&auto=format&fit=crop&q=60') no-repeat center center;
+    background-size: cover; /* couvre tout l'écran */
+    background-attachment: fixed; /* optionnel : image fixe lors du scroll */
+}
+
+
+    .settings-header {
+        background: var(--primary-gradient);
+        padding: 60px 0;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .settings-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: url('data:image/svg+xml,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M 100 0 L 0 0 0 100" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/></pattern></defs><rect width="100%" height="100%" fill="url(%23grid)"/></svg>');
+        opacity: 0.3;
+    }
+
+    .settings-container {
+        margin-top: 2rem;
+    }
+
+    .settings-sidebar {
+        position: sticky;
+        top: 100px;
+    }
+
+    .settings-nav {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .settings-nav-item {
+        display: flex;
+        align-items: center;
+        padding: 1rem 1.25rem;
+        margin-bottom: 0.5rem;
+        border-radius: 12px;
+        color: #64748b;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        font-weight: 500;
+    }
+
+    .settings-nav-item:hover {
+        background: #f8fafc;
+        color: #667eea;
+        transform: translateX(5px);
+    }
+
+    .settings-nav-item.active {
+        background: var(--primary-gradient);
+        color: white;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .settings-nav-item i {
+        margin-right: 1rem;
+        width: 20px;
+        text-align: center;
+    }
+
+    .settings-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        margin-bottom: 2rem;
+        border: none;
+        overflow: hidden;
+    }
+
+    .settings-card-header {
+        padding: 2rem;
+        border-bottom: 2px solid #f1f5f9;
+    }
+
+    .settings-card-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1e293b;
+        margin: 0;
+        display: flex;
+        align-items: center;
+    }
+
+    .settings-card-title i {
+        margin-right: 1rem;
+        color: #667eea;
+    }
+
+    .settings-card-description {
+        color: #64748b;
+        margin: 0.5rem 0 0 0;
+        font-size: 0.95rem;
+    }
+
+    .settings-card-body {
+        padding: 2rem;
+    }
+
+    .form-group {
+        margin-bottom: 1.75rem;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+    }
+
+    .form-label i {
+        margin-right: 0.5rem;
+        color: #94a3b8;
+        font-size: 0.9rem;
+    }
+
+    .form-control, .form-select {
+        border: 2px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 0.875rem 1.25rem;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.15);
+    }
+
+    .form-text {
+        color: #94a3b8;
+        font-size: 0.875rem;
+        margin-top: 0.5rem;
+    }
+
+    .custom-file-upload {
+        display: inline-block;
+        padding: 0.875rem 2rem;
+        cursor: pointer;
+        background: #f8fafc;
+        border: 2px dashed #cbd5e1;
+        border-radius: 12px;
+        color: #64748b;
+        transition: all 0.3s ease;
+        text-align: center;
+        width: 100%;
+    }
+
+    .custom-file-upload:hover {
+        background: #f1f5f9;
+        border-color: #667eea;
+        color: #667eea;
+    }
+
+    .custom-file-upload i {
+        margin-right: 0.5rem;
+    }
+
+    input[type="file"] {
+        display: none;
+    }
+
+    .avatar-preview {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        margin: 0 auto 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--primary-gradient);
+        color: white;
+        font-size: 3rem;
+        font-weight: 700;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+
+    .avatar-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+    }
+
+    .btn-custom {
+        padding: 0.875rem 2rem;
+        border-radius: 12px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        border: none;
+    }
+
+    .btn-primary-custom {
+        background: var(--primary-gradient);
+        color: white;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-primary-custom:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 25px rgba(102, 126, 234, 0.5);
+    }
+
+    .btn-outline-custom {
+        background: white;
+        color: #667eea;
+        border: 2px solid #667eea;
+    }
+
+    .btn-outline-custom:hover {
+        background: #667eea;
+        color: white;
+    }
+
+    .btn-danger-custom {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+    }
+
+    .btn-danger-custom:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 25px rgba(245, 87, 108, 0.5);
+    }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 60px;
+        height: 34px;
+    }
+
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #cbd5e1;
+        transition: .4s;
+        border-radius: 34px;
+    }
+
+    .slider:before {
+        position: absolute;
+        content: "";
+        height: 26px;
+        width: 26px;
+        left: 4px;
+        bottom: 4px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+    }
+
+    input:checked + .slider {
+        background: var(--primary-gradient);
+    }
+
+    input:checked + .slider:before {
+        transform: translateX(26px);
+    }
+
+    .preference-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5rem;
+        border-radius: 12px;
+        background: #f8fafc;
+        margin-bottom: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .preference-item:hover {
+        background: #f1f5f9;
+    }
+
+    .preference-info {
+        flex: 1;
+    }
+
+    .preference-title {
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 0.25rem;
+    }
+
+    .preference-description {
+        color: #64748b;
+        font-size: 0.875rem;
+    }
+
+    .alert-custom {
+        border-radius: 12px;
+        border: none;
+        padding: 1rem 1.5rem;
+    }
+
+    .alert-info-custom {
+        background: #e0f2fe;
+        color: #0369a1;
+    }
+
+    .alert-warning-custom {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .alert-danger-custom {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .danger-zone {
+        border: 2px solid #fecaca;
+        border-radius: 16px;
+        padding: 2rem;
+        background: #fef2f2;
+    }
+
+    .danger-zone-title {
+        color: #991b1b;
+        font-weight: 700;
+        font-size: 1.2rem;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+    }
+
+    .danger-zone-title i {
+        margin-right: 0.75rem;
+    }
+
+    @media (max-width: 991px) {
+        .settings-sidebar {
+            position: static;
+        }
+
+        .settings-nav {
+            display: flex;
+            overflow-x: auto;
+            padding: 1rem;
+        }
+
+        .settings-nav-item {
+            white-space: nowrap;
+            margin-right: 0.5rem;
+            margin-bottom: 0;
+        }
+    }
+</style>
+
+{% endblock %}
+
+{% block content %}
+<!-- Settings Header -->
+<div class="settings-header">
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <h1 class="display-5 fw-bold mb-2">Paramètres</h1>
+                <p class="lead">Gérez les paramètres de votre compte</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Settings Content -->
+<div class="container settings-container mb-5">
+    <div class="row">
+        <!-- Sidebar Navigation -->
+        <div class="col-lg-3">
+            <div class="settings-sidebar">
+                <nav class="settings-nav">
+                    <a href="#profile" class="settings-nav-item active">
+                        <i class="fas fa-user"></i>
+                        Profil
+                    </a>
+                    <a href="#account" class="settings-nav-item">
+                        <i class="fas fa-key"></i>
+                        Compte
+                    </a>
+                    <a href="#notifications" class="settings-nav-item">
+                        <i class="fas fa-bell"></i>
+                        Notifications
+                    </a>
+                    <a href="#privacy" class="settings-nav-item">
+                        <i class="fas fa-shield-alt"></i>
+                        Confidentialité
+                    </a>
+                    <a href="#security" class="settings-nav-item">
+                        <i class="fas fa-lock"></i>
+                        Sécurité
+                    </a>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Settings Content -->
+        <div class="col-lg-9">
+            <!-- Profile Settings -->
+            <div class="settings-card" id="profile">
+                <div class="settings-card-header">
+                    <h2 class="settings-card-title">
+                        <i class="fas fa-user-circle"></i>
+                        Informations du profil
+                    </h2>
+                    <p class="settings-card-description">Mettez à jour vos informations personnelles</p>
+                </div>
+                <div class="settings-card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="section" value="profile">
+                        
+                        <div class="text-center mb-4">
+                            <div class="avatar-preview">
+                                {% if user.profile.avatar %}
+                                    <img src="{{ user.profile.avatar.url }}" alt="Avatar" id="avatarPreview">
+                                {% else %}
+                                    <span id="avatarInitials">{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}</span>
+                                {% endif %}
+                            </div>
+                            <label for="id_avatar" class="custom-file-upload">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                Changer la photo de profil
+                            </label>
+                            {{ profile_form.avatar }}
+                            <div class="form-text">JPG, PNG ou GIF. Max 2MB</div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label">
+                                        <i class="fas fa-user"></i>
+                                        Prénom
+                                    </label>
+                                    {{ profile_form.first_name }}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label">
+                                        <i class="fas fa-user"></i>
+                                        Nom
+                                    </label>
+                                    {{ profile_form.last_name }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">
+                                <i class="fas fa-envelope"></i>
+                                Adresse email
+                            </label>
+                            {{ profile_form.email }}
+                            <div class="form-text">Votre adresse email ne sera pas partagée publiquement</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">
+                                <i class="fas fa-phone"></i>
+                                Numéro de téléphone
+                            </label>
+                            {{ profile_form.phone }}
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">
+                                <i class="fas fa-map-marker-alt"></i>
+                                Adresse
+                            </label>
+                            {{ profile_form.address }}
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">
+                                <i class="fas fa-info-circle"></i>
+                                Bio
+                            </label>
+                            {{ profile_form.bio }}
+                            <div class="form-text">Brève description pour votre profil</div>
+                        </div>
+
+                        <div class="d-flex gap-3">
+                            <button type="submit" class="btn btn-primary-custom">
+                                <i class="fas fa-save me-2"></i>Enregistrer les modifications
+                            </button>
+                            <button type="reset" class="btn btn-outline-custom">
+                                <i class="fas fa-undo me-2"></i>Annuler
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Account Settings / Password -->
+            <div class="settings-card" id="account">
+                <div class="settings-card-header">
+                    <h2 class="settings-card-title">
+                        <i class="fas fa-key"></i>
+                        Paramètres du compte
+                    </h2>
+                    <p class="settings-card-description">Gérez votre nom d'utilisateur et mot de passe</p>
+                </div>
+                <div class="settings-card-body">
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-at"></i>
+                            Nom d'utilisateur
+                        </label>
+                        <input type="text" class="form-control" value="{{ user.username }}" readonly>
+                        <div class="form-text">Le nom d'utilisateur ne peut pas être modifié</div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="section" value="password">
+                        
+                        <h4 class="mb-3">Changer le mot de passe</h4>
+                        
+                        <div class="form-group">
+                            <label class="form-label">
+                                <i class="fas fa-lock"></i>
+                                {{ password_form.old_password.label }}
+                            </label>
+                            {{ password_form.old_password }}
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">
+                                <i class="fas fa-lock"></i>
+                                {{ password_form.new_password1.label }}
+                            </label>
+                            {{ password_form.new_password1 }}
+                            <div class="form-text">Minimum 8 caractères avec lettres et chiffres</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">
+                                <i class="fas fa-lock"></i>
+                                {{ password_form.new_password2.label }}
+                            </label>
+                            {{ password_form.new_password2 }}
+                        </div>
+
+                        <button type="submit" class="btn btn-primary-custom">
+                            <i class="fas fa-key me-2"></i>Mettre à jour le mot de passe
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Notification Settings -->
+            <div class="settings-card" id="notifications">
+                <div class="settings-card-header">
+                    <h2 class="settings-card-title">
+                        <i class="fas fa-bell"></i>
+                        Préférences de notification
+                    </h2>
+                    <p class="settings-card-description">Choisissez comment vous souhaitez être notifié</p>
+                </div>
+                <div class="settings-card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="section" value="notifications">
+                        
+                        <div class="preference-item">
+                            <div class="preference-info">
+                                <div class="preference-title">Notifications par email</div>
+                                <div class="preference-description">Recevez des emails pour les mises à jour importantes</div>
+                            </div>
+                            <label class="switch">
+                                {{ notification_form.email_notifications }}
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="preference-item">
+                            <div class="preference-info">
+                                <div class="preference-title">Alertes de stock</div>
+                                <div class="preference-description">Être notifié quand un produit est en rupture</div>
+                            </div>
+                            <label class="switch">
+                                {{ notification_form.stock_alerts }}
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="preference-item">
+                            <div class="preference-info">
+                                <div class="preference-title">Rapports hebdomadaires</div>
+                                <div class="preference-description">Recevez un résumé de vos ventes chaque semaine</div>
+                            </label>
+                            <label class="switch">
+                                {{ notification_form.weekly_reports }}
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="preference-item">
+                            <div class="preference-info">
+                                <div class="preference-title">Nouvelles fonctionnalités</div>
+                                <div class="preference-description">Soyez informé des nouvelles fonctionnalités</div>
+                            </div>
+                            <label class="switch">
+                                {{ notification_form.feature_updates }}
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary-custom mt-3">
+                            <i class="fas fa-save me-2"></i>Enregistrer les préférences
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Privacy Settings -->
+            <div class="settings-card" id="privacy">
+                <div class="settings-card-header">
+                    <h2 class="settings-card-title">
+                        <i class="fas fa-shield-alt"></i>
+                        Confidentialité
+                    </h2>
+                    <p class="settings-card-description">Contrôlez la visibilité de vos informations</p>
+                </div>
+                <div class="settings-card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="section" value="privacy">
+                        
+                        <div class="preference-item">
+                            <div class="preference-info">
+                                <div class="preference-title">Profil public</div>
+                                <div class="preference-description">Rendre votre profil visible aux autres utilisateurs</div>
+                            </div>
+                            <label class="switch">
+                                {{ privacy_form.public_profile }}
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="preference-item">
+                            <div class="preference-info">
+                                <div class="preference-title">Afficher l'email</div>
+                                <div class="preference-description">Permettre aux autres de voir votre email</div>
+                            </div>
+                            <label class="switch">
+                                {{ privacy_form.show_email }}
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="preference-item">
+                            <div class="preference-info">
+                                <div class="preference-title">Statistiques publiques</div>
+                                <div class="preference-description">Afficher vos statistiques de vente publiquement</div>
+                            </div>
+                            <label class="switch">
+                                {{ privacy_form.public_stats }}
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary-custom mt-3">
+                            <i class="fas fa-save me-2"></i>Enregistrer les paramètres
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Security & Danger Zone -->
+            <div class="settings-card" id="security">
+                <div class="settings-card-header">
+                    <h2 class="settings-card-title">
+                        <i class="fas fa-lock"></i>
+                        Sécurité et données
+                    </h2>
+                    <p class="settings-card-description">Gérez les paramètres de sécurité de votre compte</p>
+                </div>
+                <div class="settings-card-body">
+                    <div class="alert alert-info-custom">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Authentification à deux facteurs:</strong> Pour une sécurité renforcée, activez l'authentification à deux facteurs sur votre compte.
+                    </div>
+
+                    <form method="post" action="{% url 'accounts:enable_2fa' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary-custom mb-4">
+                            <i class="fas fa-mobile-alt me-2"></i>Activer l'authentification 2FA
+                        </button>
+                    </form>
+
+                    <hr class="my-4">
+
+                    <div class="danger-zone">
+                        <h3 class="danger-zone-title">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Zone dangereuse
+                        </h3>
+                        
+                        <p class="mb-3">Ces actions sont irréversibles. Veuillez procéder avec prudence.</p>
+                        
+                        <div class="d-flex flex-column gap-3">
+                            <a href="{% url 'accounts:download_data' %}" class="btn btn-outline-danger">
+                                <i class="fas fa-download me-2"></i>Télécharger mes données
+                            </a>
+                            
+                            <form method="post" action="{% url 'accounts:deactivate_account' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-danger w-100" 
+                                        onclick="return confirm('Êtes-vous sûr de vouloir désactiver votre compte ?')">
+                                    <i class="fas fa-user-times me-2"></i>Désactiver mon compte
+                                </button>
+                            </form>
+                            
+                            <button class="btn btn-danger-custom" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                                <i class="fas fa-trash-alt me-2"></i>Supprimer définitivement mon compte
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Account Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 20px; border: none;">
+            <form method="post" action="{% url 'accounts:delete_account' %}">
+                {% csrf_token %}
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fas fa-exclamation-triangle text-danger me-2"></i>
+                        Confirmer la suppression
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Êtes-vous sûr de vouloir supprimer définitivement votre compte ?</p>
+                    <p class="text-danger mb-3">
+                        <strong>Attention:</strong> Cette action est irréversible. Toutes vos données seront perdues.
+                    </p>
+                    <div class="form-group">
+                        <label>Tapez <strong>SUPPRIMER</strong> pour confirmer:</label>
+                        <input type="text" name="confirmation" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-danger-custom">Supprimer mon compte</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Preview avatar on file select
+    document.getElementById('avatar').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('avatarPreview');
+                const initials = document.getElementById('avatarInitials');
+                if (preview) {
+                    preview.src = e.target.result;
+                } else if (initials) {
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.id = 'avatarPreview';
+                    initials.replaceWith(img);
+                }
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // Smooth scroll for navigation
+    document.querySelectorAll('.settings-nav-item').forEach(item => {
+        item.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            // Remove active class from all items
+            document.querySelectorAll('.settings-nav-item').forEach(i => i.classList.remove('active'));
+            
+            // Add active class to clicked item
+            this.classList.add('active');
+            
+            // Smooth scroll to section
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    });
+</script>
+{% endblock %}

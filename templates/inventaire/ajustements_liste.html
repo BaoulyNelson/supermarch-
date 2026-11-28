@@ -1,0 +1,321 @@
+<!-- Template: inventaire/ajustements_liste.html -->
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Ajustements de Stock{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'stocks:liste' %}">Stocks</a></li>
+            <li class="breadcrumb-item active">Ajustements</li>
+        </ol>
+    </nav>
+
+    <!-- En-tête -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="h3 fw-bold mb-2">
+                <i class="bi bi-arrow-left-right text-primary me-2"></i>
+                Historique des Ajustements
+            </h1>
+            <p class="text-muted mb-0">
+                Suivi des modifications et corrections de stock
+            </p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <button class="btn btn-outline-primary" onclick="window.print()">
+                <i class="bi bi-printer me-2"></i>Imprimer
+            </button>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-primary bg-opacity-10 rounded-3 p-3">
+                                <i class="bi bi-list-check fs-4 text-primary"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="text-muted mb-1 small text-uppercase">Total</h6>
+                            <h3 class="mb-0 fw-bold">{{ ajustements.count }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-success bg-opacity-10 rounded-3 p-3">
+                                <i class="bi bi-arrow-up fs-4 text-success"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="text-muted mb-1 small text-uppercase">Augmentations</h6>
+                            <h3 class="mb-0 fw-bold">
+                                {% for adj in ajustements %}{% if adj.quantite_ajustement > 0 %}1{% endif %}{% endfor %}
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-danger bg-opacity-10 rounded-3 p-3">
+                                <i class="bi bi-arrow-down fs-4 text-danger"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="text-muted mb-1 small text-uppercase">Diminutions</h6>
+                            <h3 class="mb-0 fw-bold">
+                                {% for adj in ajustements %}{% if adj.quantite_ajustement < 0 %}1{% endif %}{% endfor %}
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-warning bg-opacity-10 rounded-3 p-3">
+                                <i class="bi bi-currency-dollar fs-4 text-warning"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="text-muted mb-1 small text-uppercase">Valeur totale</h6>
+                            <h3 class="mb-0 fw-bold small">—</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="bi bi-search text-muted"></i>
+                        </span>
+                        <input type="text" 
+                               class="form-control border-start-0" 
+                               placeholder="Rechercher..."
+                               id="searchAjustement">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="filterMotif">
+                        <option value="">Tous les motifs</option>
+                        <option value="inventaire">Inventaire</option>
+                        <option value="casse">Casse</option>
+                        <option value="vol">Vol</option>
+                        <option value="peremption">Péremption</option>
+                        <option value="erreur_saisie">Erreur de saisie</option>
+                        <option value="retour_fournisseur">Retour fournisseur</option>
+                        <option value="autre">Autre</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="filterType">
+                        <option value="">Tous les types</option>
+                        <option value="positif">Augmentations</option>
+                        <option value="negatif">Diminutions</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-outline-secondary w-100">
+                        <i class="bi bi-funnel me-2"></i>Filtrer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des ajustements -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-bottom py-3">
+            <h5 class="mb-0 fw-semibold">
+                <i class="bi bi-clock-history me-2 text-muted"></i>
+                Historique des ajustements ({{ ajustements.count }})
+            </h5>
+        </div>
+
+        {% if ajustements %}
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="border-0">Date</th>
+                            <th class="border-0">N° Ajustement</th>
+                            <th class="border-0">Produit</th>
+                            <th class="border-0 text-center">Avant</th>
+                            <th class="border-0 text-center">Ajustement</th>
+                            <th class="border-0 text-center">Après</th>
+                            <th class="border-0">Motif</th>
+                            <th class="border-0 text-end">Valeur</th>
+                            <th class="border-0">Par</th>
+                            <th class="border-0 text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ajustement in ajustements %}
+                        <tr class="ajustement-row">
+                            <td>
+                                <div class="small">
+                                    <div class="fw-semibold">{{ ajustement.date_ajustement|date:"d/m/Y" }}</div>
+                                    <small class="text-muted">{{ ajustement.date_ajustement|date:"H:i" }}</small>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border font-monospace">
+                                    {{ ajustement.numero_ajustement }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-light rounded p-2 me-2">
+                                        <i class="bi bi-box text-muted"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-semibold">{{ ajustement.stock.produit.nom }}</div>
+                                        <small class="text-muted">{{ ajustement.stock.produit.reference }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-secondary">{{ ajustement.quantite_avant }}</span>
+                            </td>
+                            <td class="text-center">
+                                {% if ajustement.quantite_ajustement > 0 %}
+                                <span class="badge bg-success">
+                                    <i class="bi bi-arrow-up"></i> +{{ ajustement.quantite_ajustement }}
+                                </span>
+                                {% else %}
+                                <span class="badge bg-danger">
+                                    <i class="bi bi-arrow-down"></i> {{ ajustement.quantite_ajustement }}
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-primary">{{ ajustement.quantite_apres }}</span>
+                            </td>
+                            <td>
+                                {% if ajustement.motif == 'inventaire' %}
+                                <span class="badge bg-info-subtle text-info border border-info-subtle">
+                                    <i class="bi bi-clipboard-check me-1"></i>Inventaire
+                                </span>
+                                {% elif ajustement.motif == 'casse' %}
+                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>Casse
+                                </span>
+                                {% elif ajustement.motif == 'vol' %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                    <i class="bi bi-shield-x me-1"></i>Vol
+                                </span>
+                                {% elif ajustement.motif == 'peremption' %}
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+                                    <i class="bi bi-calendar-x me-1"></i>Péremption
+                                </span>
+                                {% elif ajustement.motif == 'erreur_saisie' %}
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                    <i class="bi bi-pencil me-1"></i>Erreur
+                                </span>
+                                {% elif ajustement.motif == 'retour_fournisseur' %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i>Retour
+                                </span>
+                                {% else %}
+                                <span class="badge bg-light text-dark border">
+                                    <i class="bi bi-three-dots me-1"></i>Autre
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <span class="fw-semibold">{{ ajustement.valeur_ajustement|floatformat:2 }}</span>
+                                <small class="text-muted d-block">HTG</small>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-primary bg-opacity-10 rounded-circle p-1 me-2">
+                                        <i class="bi bi-person text-primary small"></i>
+                                    </div>
+                                    <small>{{ ajustement.effectue_par.username }}</small>
+                                </div>
+                            </td>
+                            <td class="text-end">
+                                <a href="{% url 'inventaire:ajustement_detail' ajustement.pk %}" 
+                                   class="btn btn-sm btn-outline-primary"
+                                   data-bs-toggle="tooltip"
+                                   title="Voir détails">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% else %}
+        <div class="card-body text-center py-5">
+            <i class="bi bi-inbox display-4 text-muted"></i>
+            <h5 class="text-muted mt-3">Aucun ajustement enregistré</h5>
+            <p class="text-muted">Les ajustements de stock apparaîtront ici</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialiser les tooltips
+    var tooltips = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltips.map(function(el) {
+        return new bootstrap.Tooltip(el);
+    });
+
+    // Recherche
+    const searchInput = document.getElementById('searchAjustement');
+    if (searchInput) {
+        searchInput.addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('.ajustement-row');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        });
+    }
+});
+</script>
+{% endblock %}
+

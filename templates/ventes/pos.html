@@ -1,0 +1,311 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Point de Vente{% endblock %}
+
+{% block extra_css %}
+<style>
+    .pos-container {
+        height: calc(100vh - 150px);
+    }
+    
+    .pos-left {
+        height: 100%;
+        overflow-y: auto;
+        border-right: 2px solid #e2e8f0;
+    }
+    
+    .pos-right {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .cart-items {
+        flex-grow: 1;
+        overflow-y: auto;
+        max-height: 400px;
+    }
+    
+    .cart-item {
+        padding: 12px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .cart-item:hover {
+        background-color: #f8fafc;
+    }
+    
+    .total-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 25px;
+        border-radius: 12px;
+        margin-bottom: 15px;
+    }
+    
+    .numpad {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+    
+    .numpad button {
+        height: 60px;
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+    
+    .product-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 15px;
+    }
+    
+    .product-card {
+        border: 2px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 15px;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-align: center;
+    }
+    
+    .product-card:hover {
+        border-color: #667eea;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    
+    .scanner-input {
+        font-size: 1.2rem;
+        padding: 15px;
+        border: 3px solid #667eea;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2><i class="fas fa-cash-register"></i> Point de Vente</h2>
+        <small class="text-muted">Session: {{ session.numero_session }} | Caissier: {{ user.get_full_name }}</small>
+    </div>
+    <div>
+        <a href="{% url 'ventes:fermer_caisse' %}" class="btn btn-danger">
+            <i class="fas fa-lock"></i> Fermer la caisse
+        </a>
+    </div>
+</div>
+
+<div class="row pos-container">
+    <!-- Gauche: Produits et Scanner -->
+    <div class="col-md-7 pos-left p-3">
+        <!-- Scanner de code-barres -->
+        <div class="mb-4">
+            <input type="text" id="scanner" class="form-control scanner-input" placeholder="Scanner le code-barres ou saisir la référence..." autofocus>
+        </div>
+        
+        <!-- Recherche rapide -->
+        <div class="mb-3">
+            <input type="text" id="search" class="form-control" placeholder="Rechercher un produit...">
+        </div>
+        
+        <!-- Grille de produits favoris -->
+        <div id="products-grid" class="product-grid">
+            <!-- Chargé via AJAX -->
+        </div>
+    </div>
+    
+    <!-- Droite: Panier et Total -->
+    <div class="col-md-5 pos-right p-3">
+        <!-- Client -->
+        <div class="card mb-3">
+            <div class="card-body">
+                <label class="form-label">Client (optionnel)</label>
+                <select id="client-select" class="form-select">
+                    <option value="">Client anonyme</option>
+                </select>
+            </div>
+        </div>
+        
+        <!-- Articles du panier -->
+        <div class="card flex-grow-1 mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>Panier</strong>
+                <span class="badge bg-primary" id="cart-count">{{ lignes.count }}</span>
+            </div>
+            <div class="cart-items" id="cart-items">
+                {% for ligne in lignes %}
+                <div class="cart-item" data-id="{{ ligne.id }}">
+                    <div class="flex-grow-1">
+                        <strong>{{ ligne.produit.nom }}</strong>
+                        <div class="small text-muted">{{ ligne.prix_unitaire|floatformat:2 }} HTG × {{ ligne.quantite }}</div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <div class="btn-group btn-group-sm me-2">
+                            <button class="btn btn-outline-secondary btn-qty-minus" data-id="{{ ligne.id }}">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <button class="btn btn-outline-secondary disabled">{{ ligne.quantite }}</button>
+                            <button class="btn btn-outline-secondary btn-qty-plus" data-id="{{ ligne.id }}">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                        <strong class="me-3">{{ ligne.montant_total|floatformat:2 }} HTG</strong>
+                        <button class="btn btn-sm btn-danger btn-remove" data-id="{{ ligne.id }}">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-5 text-muted" id="empty-cart">
+                    <i class="fas fa-shopping-cart fa-3x mb-3"></i>
+                    <p>Le panier est vide</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Total -->
+        <div class="total-section">
+            <div class="d-flex justify-content-between mb-2">
+                <span>Sous-total:</span>
+                <strong id="subtotal">{{ vente.montant_articles|floatformat:2 }} HTG</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <span>Remise:</span>
+                <strong id="discount">{{ vente.montant_remise|floatformat:2 }} HTG</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-3">
+                <span>TVA:</span>
+                <strong id="tax">{{ vente.montant_tva|floatformat:2 }} HTG</strong>
+            </div>
+            <hr style="border-color: rgba(255,255,255,0.3);">
+            <div class="d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">TOTAL:</h4>
+                <h2 class="mb-0" id="total">{{ vente.montant_ttc|floatformat:2 }} HTG</h2>
+            </div>
+        </div>
+        
+        <!-- Modes de paiement -->
+        <div class="card mb-3">
+            <div class="card-body">
+                <label class="form-label">Mode de paiement</label>
+                <select id="payment-mode" class="form-select mb-3">
+                    {% for mode in modes_paiement %}
+                    <option value="{{ mode.id }}">{{ mode.nom }}</option>
+                    {% endfor %}
+                </select>
+                
+                <label class="form-label">Montant reçu</label>
+                <input type="number" id="amount-received" class="form-control mb-3" step="0.01" value="{{ vente.montant_ttc }}">
+                
+                <div class="alert alert-info" id="change-display" style="display: none;">
+                    <strong>Monnaie à rendre:</strong> <span id="change-amount">0.00</span> HTG
+                </div>
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="d-grid gap-2">
+            <button class="btn btn-success btn-lg" id="btn-validate" {% if not lignes %}disabled{% endif %}>
+                <i class="fas fa-check"></i> VALIDER LA VENTE
+            </button>
+            <button class="btn btn-outline-danger" id="btn-cancel">
+                <i class="fas fa-times"></i> Annuler
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Scanner de code-barres
+    $('#scanner').on('keypress', function(e) {
+        if (e.which === 13) { // Enter
+            const code = $(this).val();
+            if (code) {
+                ajouterProduit(code);
+                $(this).val('');
+            }
+        }
+    });
+    
+    // Ajouter un produit
+    function ajouterProduit(code) {
+        $.ajax({
+            url: '{% url "ventes:ajouter_produit" %}',
+            method: 'POST',
+            data: {
+                code: code,
+                quantite: 1,
+                csrfmiddlewaretoken: '{{ csrf_token }}'
+            },
+            success: function(data) {
+                location.reload();
+            },
+            error: function(xhr) {
+                alert('Erreur: ' + xhr.responseJSON.error);
+            }
+        });
+    }
+    
+    // Supprimer une ligne
+    $('.btn-remove').on('click', function() {
+        const id = $(this).data('id');
+        if (confirm('Supprimer cet article ?')) {
+            $.ajax({
+                url: '/ventes/pos/ligne/' + id + '/supprimer/',
+                method: 'POST',
+                data: {csrfmiddlewaretoken: '{{ csrf_token }}'},
+                success: function() {
+                    location.reload();
+                }
+            });
+        }
+    });
+    
+    // Calculer la monnaie
+    $('#amount-received').on('input', function() {
+        const total = parseFloat($('#total').text());
+        const received = parseFloat($(this).val()) || 0;
+        const change = received - total;
+        
+        if (change >= 0) {
+            $('#change-amount').text(change.toFixed(2));
+            $('#change-display').show();
+        } else {
+            $('#change-display').hide();
+        }
+    });
+    
+    // Valider la vente
+    $('#btn-validate').on('click', function() {
+        const total = parseFloat($('#total').text());
+        const received = parseFloat($('#amount-received').val()) || 0;
+        
+        if (received < total) {
+            alert('Le montant reçu est insuffisant !');
+            return;
+        }
+        
+        $('<form>', {
+            method: 'POST',
+            action: '{% url "ventes:valider_vente" %}'
+        }).append(
+            $('<input>', {type: 'hidden', name: 'csrfmiddlewaretoken', value: '{{ csrf_token }}'}),
+            $('<input>', {type: 'hidden', name: 'mode_paiement', value: $('#payment-mode').val()}),
+            $('<input>', {type: 'hidden', name: 'montant_recu', value: received}),
+            $('<input>', {type: 'hidden', name: 'client_id', value: $('#client-select').val()})
+        ).appendTo('body').submit();
+    });
+});
+</script>
+{% endblock %}

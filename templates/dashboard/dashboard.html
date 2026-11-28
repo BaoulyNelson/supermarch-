@@ -1,0 +1,1040 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Tableau de bord - Supermarché{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        border-radius: 12px;
+        padding: 25px;
+        color: white;
+        margin-bottom: 20px;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 100px;
+        height: 100px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+        transform: translate(30%, -30%);
+    }
+    
+    .stat-card .icon {
+        font-size: 3rem;
+        opacity: 0.3;
+        position: absolute;
+        right: 20px;
+        top: 20px;
+    }
+    
+    .stat-card h6 {
+        margin-bottom: 10px;
+        opacity: 0.9;
+    }
+    
+    .stat-card h2 {
+        font-size: 2.5rem;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+    
+    .stat-card .evolution {
+        font-size: 0.9rem;
+        margin-top: 10px;
+    }
+    
+    .evolution.positive {
+        color: #d4edda;
+    }
+    
+    .evolution.negative {
+        color: #f8d7da;
+    }
+    
+    .quick-action {
+        border: 2px dashed #e2e8f0;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+    
+    .quick-action:hover {
+        border-color: var(--primary-color);
+        background-color: #f8fafc;
+        transform: translateY(-2px);
+    }
+    
+    .quick-action i {
+        font-size: 2rem;
+        color: var(--primary-color);
+        margin-bottom: 10px;
+    }
+    
+    .product-item {
+        display: flex;
+        align-items: center;
+        padding: 12px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .product-item:last-child {
+        border-bottom: none;
+    }
+    
+    .product-rank {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #94a3b8;
+        margin-right: 15px;
+        min-width: 30px;
+    }
+    
+    .activity-item {
+        padding: 15px;
+        border-left: 3px solid var(--primary-color);
+        background: #f8fafc;
+        margin-bottom: 10px;
+        border-radius: 6px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="mb-1">Tableau de bord</h1>
+        <p class="text-muted">Bienvenue {{ user.get_full_name|default:user.username }} - {{ aujourd_hui|date:"l d F Y" }}</p>
+    </div>
+    <div>
+        <button class="btn btn-outline-primary me-2" onclick="window.print()">
+            <i class="fas fa-print"></i> Imprimer
+        </button>
+        <a href="{% url 'dashboard_admin:export_rapport_journalier' %}" class="btn btn-primary">
+            <i class="fas fa-download"></i> Exporter PDF
+        </a>
+    </div>
+</div>
+
+<!-- Statistiques principales -->
+<div class="row g-3 g-lg-4 mb-4">
+    <!-- Chiffre d'affaires -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="stat-card stat-card-primary">
+            <div class="stat-card-header">
+                <div class="stat-icon-wrapper bg-primary">
+                    <i class="fas fa-money-bill-wave"></i>
+                </div>
+                <div class="stat-menu">
+                    <i class="fas fa-ellipsis-v"></i>
+                </div>
+            </div>
+            <div class="stat-card-body">
+                <h6 class="stat-label">Chiffre d'affaires du jour</h6>
+                <h2 class="stat-value">{{ ca_jour|floatformat:2 }} <span class="stat-currency">HTG</span></h2>
+                <div class="stat-footer">
+                    <div class="stat-badge {% if evolution_ca >= 0 %}stat-badge-success{% else %}stat-badge-danger{% endif %}">
+                        <i class="fas fa-arrow-{% if evolution_ca >= 0 %}up{% else %}down{% endif %} me-1"></i>
+                        {{ evolution_ca|floatformat:1 }}%
+                    </div>
+                    <span class="stat-comparison">vs hier</span>
+                </div>
+            </div>
+            <div class="stat-card-decoration"></div>
+        </div>
+    </div>
+    
+    <!-- Ventes -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="stat-card stat-card-success">
+            <div class="stat-card-header">
+                <div class="stat-icon-wrapper bg-success">
+                    <i class="fas fa-shopping-cart"></i>
+                </div>
+                <div class="stat-menu">
+                    <i class="fas fa-ellipsis-v"></i>
+                </div>
+            </div>
+            <div class="stat-card-body">
+                <h6 class="stat-label">Ventes du jour</h6>
+                <h2 class="stat-value">{{ nb_ventes_jour }} <span class="stat-unit">ventes</span></h2>
+                <div class="stat-footer">
+                    <div class="stat-info">
+                        <i class="fas fa-shopping-basket me-1"></i>
+                        Panier moyen: {{ panier_moyen|floatformat:2 }} HTG
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card-decoration"></div>
+        </div>
+    </div>
+    
+    <!-- Alertes stock -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="stat-card stat-card-warning">
+            <div class="stat-card-header">
+                <div class="stat-icon-wrapper bg-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="stat-menu">
+                    <i class="fas fa-ellipsis-v"></i>
+                </div>
+            </div>
+            <div class="stat-card-body">
+                <h6 class="stat-label">Alertes de stock</h6>
+                <h2 class="stat-value">{{ alertes_stock }} <span class="stat-unit">produits</span></h2>
+                <div class="stat-footer">
+                    <a href="{% url 'stocks:alertes' %}" class="stat-link">
+                        <span class="badge bg-danger rounded-pill">{{ stocks_rupture }} ruptures</span>
+                        <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="stat-card-decoration"></div>
+        </div>
+    </div>
+    
+    <!-- Commandes en attente -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="stat-card stat-card-danger">
+            <div class="stat-card-header">
+                <div class="stat-icon-wrapper bg-danger">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-menu">
+                    <i class="fas fa-ellipsis-v"></i>
+                </div>
+            </div>
+            <div class="stat-card-body">
+                <h6 class="stat-label">Commandes en attente</h6>
+                <h2 class="stat-value">{{ commandes_attente }} <span class="stat-unit">cmd</span></h2>
+                <div class="stat-footer">
+                    <a href="{% url 'commandes:liste' %}" class="stat-link">
+                        <i class="fas fa-bolt me-1"></i>
+                        À traiter rapidement
+                    </a>
+                </div>
+            </div>
+            <div class="stat-card-decoration"></div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Stat Cards Base */
+.stat-card {
+    background: white;
+    border-radius: 16px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+    transition: all 0.3s ease;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+    border-color: transparent;
+}
+
+/* Header avec icône */
+.stat-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+}
+
+.stat-icon-wrapper {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.5rem;
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover .stat-icon-wrapper {
+    transform: scale(1.1) rotate(5deg);
+}
+
+.stat-menu {
+    color: #9ca3af;
+    cursor: pointer;
+    padding: 0.5rem;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.stat-menu:hover {
+    background: #f3f4f6;
+    color: #374151;
+}
+
+/* Body */
+.stat-card-body {
+    flex: 1;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #6b7280;
+    margin-bottom: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 1rem;
+    line-height: 1.2;
+}
+
+.stat-currency,
+.stat-unit {
+    font-size: 1rem;
+    font-weight: 500;
+    color: #6b7280;
+}
+
+/* Footer */
+.stat-footer {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.stat-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.375rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.stat-badge-success {
+    background: rgba(16, 185, 129, 0.1);
+    color: #059669;
+}
+
+.stat-badge-danger {
+    background: rgba(239, 68, 68, 0.1);
+    color: #dc2626;
+}
+
+.stat-comparison {
+    font-size: 0.875rem;
+    color: #6b7280;
+}
+
+.stat-info {
+    font-size: 0.875rem;
+    color: #6b7280;
+    display: flex;
+    align-items: center;
+}
+
+.stat-link {
+    color: #6b7280;
+    text-decoration: none;
+    font-size: 0.875rem;
+    display: inline-flex;
+    align-items: center;
+    transition: all 0.2s ease;
+}
+
+.stat-link:hover {
+    color: #111827;
+    gap: 0.5rem;
+}
+
+/* Décoration (barre colorée en haut) */
+.stat-card-decoration {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+}
+
+.stat-card:hover .stat-card-decoration {
+    transform: scaleX(1);
+}
+
+.stat-card-primary .stat-card-decoration {
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+}
+
+.stat-card-success .stat-card-decoration {
+    background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+}
+
+.stat-card-warning .stat-card-decoration {
+    background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+}
+
+.stat-card-danger .stat-card-decoration {
+    background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%);
+}
+
+/* Couleurs des icônes */
+.bg-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.bg-success {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+.bg-warning {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+}
+
+.bg-danger {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+}
+
+/* Responsive */
+@media (max-width: 576px) {
+    .stat-card {
+        padding: 1.25rem;
+    }
+    
+    .stat-icon-wrapper {
+        width: 48px;
+        height: 48px;
+        font-size: 1.25rem;
+    }
+    
+    .stat-value {
+        font-size: 1.75rem;
+    }
+    
+    .stat-label {
+        font-size: 0.8rem;
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1199px) {
+    .stat-value {
+        font-size: 1.75rem;
+    }
+}
+
+/* Animation au chargement */
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.stat-card {
+    animation: slideInUp 0.5s ease-out;
+}
+
+.col-12:nth-child(1) .stat-card { animation-delay: 0.1s; }
+.col-12:nth-child(2) .stat-card { animation-delay: 0.2s; }
+.col-12:nth-child(3) .stat-card { animation-delay: 0.3s; }
+.col-12:nth-child(4) .stat-card { animation-delay: 0.4s; }
+
+/* Effet de pulse sur les alertes */
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.7;
+    }
+}
+
+.stat-card-warning:hover .stat-icon-wrapper,
+.stat-card-danger:hover .stat-icon-wrapper {
+    animation: pulse 2s infinite;
+}
+
+/* Badge personnalisé */
+.badge.rounded-pill {
+    padding: 0.375rem 0.75rem;
+    font-weight: 600;
+}
+
+/* Accessibilité */
+.stat-card:focus-within {
+    outline: 2px solid #667eea;
+    outline-offset: 2px;
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+    .stat-card {
+        background: #1f2937;
+        border-color: #374151;
+    }
+    
+    .stat-label {
+        color: #9ca3af;
+    }
+    
+    .stat-value {
+        color: #f9fafb;
+    }
+    
+    .stat-menu {
+        color: #6b7280;
+    }
+    
+    .stat-menu:hover {
+        background: #374151;
+        color: #d1d5db;
+    }
+}
+
+/* Skeleton loader (optionnel pour le chargement) */
+.stat-card.loading {
+    pointer-events: none;
+}
+
+.stat-card.loading .stat-value,
+.stat-card.loading .stat-label {
+    background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    color: transparent;
+    border-radius: 4px;
+}
+
+@keyframes shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+</style>
+
+<!-- Actions rapides -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 py-3">
+                <div class="d-flex align-items-center justify-content-between">
+                    <h5 class="mb-0 fw-bold">
+                        <i class="fas fa-bolt text-warning me-2"></i>
+                        Actions rapides
+                    </h5>
+                    <span class="badge bg-light text-dark">6 actions</span>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3">
+                    <!-- Nouvelle vente -->
+                    <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                        <a href="{% url 'ventes:pos' %}" class="quick-action-card">
+                            <div class="quick-action-icon bg-success-subtle">
+                                <i class="fas fa-cash-register text-success"></i>
+                            </div>
+                            <div class="quick-action-title">Nouvelle vente</div>
+                            <div class="quick-action-badge">
+                                <i class="fas fa-arrow-right"></i>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- Ajouter produit -->
+                    <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                        <a href="{% url 'produits:creer' %}" class="quick-action-card">
+                            <div class="quick-action-icon bg-primary-subtle">
+                                <i class="fas fa-plus-circle text-primary"></i>
+                            </div>
+                            <div class="quick-action-title">Ajouter produit</div>
+                            <div class="quick-action-badge">
+                                <i class="fas fa-arrow-right"></i>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- Nouveau client -->
+                    <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                        <a href="{% url 'clients:creer' %}" class="quick-action-card">
+                            <div class="quick-action-icon bg-info-subtle">
+                                <i class="fas fa-user-plus text-info"></i>
+                            </div>
+                            <div class="quick-action-title">Nouveau client</div>
+                            <div class="quick-action-badge">
+                                <i class="fas fa-arrow-right"></i>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- Commandes -->
+                    <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                        <a href="{% url 'commandes:liste' %}" class="quick-action-card">
+                            <div class="quick-action-icon bg-warning-subtle">
+                                <i class="fas fa-box text-warning"></i>
+                            </div>
+                            <div class="quick-action-title">Commandes</div>
+                            <div class="quick-action-badge">
+                                <i class="fas fa-arrow-right"></i>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- Gérer stock -->
+                    <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                        <a href="{% url 'stocks:liste_stocks' %}" class="quick-action-card">
+                            <div class="quick-action-icon bg-danger-subtle">
+                                <i class="fas fa-warehouse text-danger"></i>
+                            </div>
+                            <div class="quick-action-title">Gérer stock</div>
+                            <div class="quick-action-badge">
+                                <i class="fas fa-arrow-right"></i>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- Comptabilité -->
+                    <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                        <a href="{% url 'comptabilite:dashboard' %}" class="quick-action-card">
+                            <div class="quick-action-icon bg-secondary-subtle">
+                                <i class="fas fa-chart-line text-secondary"></i>
+                            </div>
+                            <div class="quick-action-title">Comptabilité</div>
+                            <div class="quick-action-badge">
+                                <i class="fas fa-arrow-right"></i>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Quick Actions Cards */
+.quick-action-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.5rem 1rem;
+    background: white;
+    border: 2px solid #e9ecef;
+    border-radius: 12px;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+    min-height: 140px;
+}
+
+.quick-action-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+}
+
+.quick-action-card:hover {
+    border-color: #667eea;
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.15);
+}
+
+.quick-action-card:hover::before {
+    transform: scaleX(1);
+}
+
+.quick-action-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+    transition: all 0.3s ease;
+}
+
+.quick-action-card:hover .quick-action-icon {
+    transform: scale(1.1) rotate(5deg);
+}
+
+.quick-action-icon i {
+    font-size: 1.5rem;
+}
+
+.quick-action-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #2d3748;
+    text-align: center;
+    margin-bottom: 0.5rem;
+    line-height: 1.3;
+}
+
+.quick-action-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #f8f9fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    color: #6c757d;
+    opacity: 0;
+    transform: translateX(-10px);
+    transition: all 0.3s ease;
+}
+
+.quick-action-card:hover .quick-action-badge {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+/* Subtle backgrounds pour Bootstrap 5.3+ */
+.bg-success-subtle {
+    background-color: rgba(25, 135, 84, 0.1) !important;
+}
+
+.bg-primary-subtle {
+    background-color: rgba(13, 110, 253, 0.1) !important;
+}
+
+.bg-info-subtle {
+    background-color: rgba(13, 202, 240, 0.1) !important;
+}
+
+.bg-warning-subtle {
+    background-color: rgba(255, 193, 7, 0.1) !important;
+}
+
+.bg-danger-subtle {
+    background-color: rgba(220, 53, 69, 0.1) !important;
+}
+
+.bg-secondary-subtle {
+    background-color: rgba(108, 117, 125, 0.1) !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 576px) {
+    .quick-action-card {
+        min-height: 120px;
+        padding: 1rem 0.75rem;
+    }
+    
+    .quick-action-icon {
+        width: 48px;
+        height: 48px;
+        margin-bottom: 0.75rem;
+    }
+    
+    .quick-action-icon i {
+        font-size: 1.25rem;
+    }
+    
+    .quick-action-title {
+        font-size: 0.8rem;
+    }
+}
+
+@media (min-width: 1400px) {
+    .quick-action-card {
+        min-height: 160px;
+    }
+}
+
+/* Animation au chargement */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.quick-action-card {
+    animation: fadeInUp 0.5s ease-out;
+}
+
+.col-6:nth-child(1) .quick-action-card { animation-delay: 0.05s; }
+.col-6:nth-child(2) .quick-action-card { animation-delay: 0.1s; }
+.col-6:nth-child(3) .quick-action-card { animation-delay: 0.15s; }
+.col-6:nth-child(4) .quick-action-card { animation-delay: 0.2s; }
+.col-6:nth-child(5) .quick-action-card { animation-delay: 0.25s; }
+.col-6:nth-child(6) .quick-action-card { animation-delay: 0.3s; }
+
+/* Accessibilité */
+.quick-action-card:focus {
+    outline: 2px solid #667eea;
+    outline-offset: 2px;
+}
+
+.quick-action-card:focus:not(:focus-visible) {
+    outline: none;
+}
+
+/* Dark mode support (optionnel) */
+@media (prefers-color-scheme: dark) {
+    .quick-action-card {
+        background: #1a202c;
+        border-color: #2d3748;
+    }
+    
+    .quick-action-title {
+        color: #e2e8f0;
+    }
+    
+    .quick-action-badge {
+        background: #2d3748;
+        color: #a0aec0;
+    }
+}
+</style>
+
+<!-- Graphiques et tableaux -->
+<div class="row mt-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-chart-area"></i> Ventes des 7 derniers jours</h5>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-primary active">7 jours</button>
+                    <button type="button" class="btn btn-outline-primary">30 jours</button>
+                    <button type="button" class="btn btn-outline-primary">12 mois</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <canvas id="ventesChart" height="80"></canvas>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5><i class="fas fa-receipt"></i> Dernières ventes</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>N° Vente</th>
+                                <th>Client</th>
+                                <th>Caissier</th>
+                                <th>Montant</th>
+                                <th>Date/Heure</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for vente in dernieres_ventes %}
+                            <tr>
+                                <td><a href="{% url 'ventes:detail' vente.pk %}">{{ vente.numero_vente }}</a></td>
+                                <td>
+                                    {% if vente.client %}
+                                        {{ vente.client.nom_complet }}
+                                    {% else %}
+                                        <span class="text-muted">Client anonyme</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ vente.caissier.get_full_name }}</td>
+                                <td><strong>{{ vente.montant_ttc|floatformat:2 }} HTG</strong></td>
+                                <td>{{ vente.date_vente|date:"d/m/Y H:i" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">Aucune vente récente</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-trophy"></i> Top 10 Produits</h5>
+            </div>
+            <div class="card-body p-0">
+                {% for produit in top_produits %}
+                <div class="product-item">
+                    <div class="product-rank">{{ forloop.counter }}</div>
+                    <div class="flex-grow-1">
+                        <strong>{{ produit.nom }}</strong>
+                        <div class="text-muted small">
+                            {{ produit.quantite_vendue }} vendus
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <strong>{{ produit.chiffre_affaires|floatformat:2 }} HTG</strong>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="p-3 text-center text-muted">
+                    Aucune donnée disponible
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header bg-danger text-white">
+                <h5><i class="fas fa-exclamation-circle"></i> Alertes</h5>
+            </div>
+            <div class="card-body">
+                <div class="activity-item">
+                    <strong>{{ stocks_faibles }} produits</strong> en stock faible
+                    <div class="small text-muted">À réapprovisionner rapidement</div>
+                    <a href="{% url 'stocks:liste_stocks' %}?alerte=faible" class="btn btn-sm btn-outline-primary mt-2">
+                        Voir les produits
+                    </a>
+                </div>
+                
+                <div class="activity-item">
+                    <strong>{{ stocks_rupture }} produits</strong> en rupture de stock
+                    <div class="small text-muted">Commande urgente nécessaire</div>
+                    <a href="{% url 'stocks:liste_stocks' %}?alerte=rupture" class="btn btn-sm btn-outline-danger mt-2">
+                        Voir les produits
+                    </a>
+                </div>
+                
+                <div class="activity-item">
+                    <strong>{{ commandes_attente }} commandes</strong> en attente
+                    <div class="small text-muted">À traiter</div>
+                    <a href="{% url 'commandes:liste' %}?statut=en_attente" class="btn btn-sm btn-outline-warning mt-2">
+                        Voir les commandes
+                    </a>
+                </div>
+                
+                <div class="activity-item">
+                    <strong>{{ nouveaux_clients_mois }} nouveaux clients</strong> ce mois
+                    <div class="small text-muted">Évolution positive</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Informations supplémentaires -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> Informations</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <i class="fas fa-calendar-alt text-primary"></i>
+                        <strong>CA du mois:</strong> {{ ca_mois|floatformat:2 }} HTG
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-shopping-bag text-success"></i>
+                        <strong>Ventes du mois:</strong> {{ nb_ventes_mois }}
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-cash-register text-info"></i>
+                        <strong>Caisses ouvertes:</strong> {{ sessions_ouvertes }}
+                    </li>
+                    <li>
+                        <i class="fas fa-users text-warning"></i>
+                        <strong>Nouveaux clients:</strong> {{ nouveaux_clients_mois }} ce mois
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Graphique des ventes
+    const ctx = document.getElementById('ventesChart').getContext('2d');
+    const ventesData = {{ ventes_7_jours|safe }};
+    
+    const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ventesData.map(d => d.date),
+            datasets: [{
+                label: 'Chiffre d\'affaires (HTG)',
+                data: ventesData.map(d => d.montant),
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.parsed.y.toFixed(2) + ' HTG';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return value.toLocaleString() + ' HTG';
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

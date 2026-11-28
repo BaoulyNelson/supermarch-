@@ -1,0 +1,236 @@
+[
+  {
+    "model": "produits.categorie",
+    "pk": 1,
+    "fields": {
+      "nom": "Alimentation",
+      "slug": "alimentation",
+      "description": "Produits alimentaires et boissons",
+      "parent": null,
+      "image": null,
+      "ordre": 1,
+      "actif": true,
+      "date_creation": "2025-01-01T08:00:00Z",
+      "date_modification": "2025-01-01T08:00:00Z"
+    }
+  },
+  {
+    "model": "produits.categorie",
+    "pk": 2,
+    "fields": {
+      "nom": "Boissons",
+      "slug": "boissons",
+      "description": "Eau, jus, sodas et autres boissons",
+      "parent": 1,
+      "image": null,
+      "ordre": 1,
+      "actif": true,
+      "date_creation": "2025-01-01T08:00:00Z",
+      "date_modification": "2025-01-01T08:00:00Z"
+    }
+  },
+  {
+    "model": "produits.categorie",
+    "pk": 3,
+    "fields": {
+      "nom": "Épicerie",
+      "slug": "epicerie",
+      "description": "Produits d'épicerie sèche",
+      "parent": 1,
+      "image": null,
+      "ordre": 2,
+      "actif": true,
+      "date_creation": "2025-01-01T08:00:00Z",
+      "date_modification": "2025-01-01T08:00:00Z"
+    }
+  },
+  {
+    "model": "produits.marque",
+    "pk": 1,
+    "fields": {
+      "nom": "Nestlé",
+      "slug": "nestle",
+      "description": "Multinationale agroalimentaire suisse",
+      "logo": null,
+      "site_web": "https://www.nestle.com",
+      "actif": true,
+      "date_creation": "2025-01-01T08:00:00Z"
+    }
+  },
+  {
+    "model": "produits.marque",
+    "pk": 2,
+    "fields": {
+      "nom": "Coca-Cola",
+      "slug": "coca-cola",
+      "description": "Leader mondial des boissons rafraîchissantes",
+      "logo": null,
+      "site_web": "https://www.coca-cola.com",
+      "actif": true,
+      "date_creation": "2025-01-01T08:00:00Z"
+    }
+  },
+  {
+    "model": "produits.marque",
+    "pk": 3,
+    "fields": {
+      "nom": "Marque Locale",
+      "slug": "marque-locale",
+      "description": "Produits fabriqués localement",
+      "logo": null,
+      "site_web": "",
+      "actif": true,
+      "date_creation": "2025-01-01T08:00:00Z"
+    }
+  },
+  {
+    "model": "produits.produit",
+    "pk": 1,
+    "fields": {
+      "reference": "PRD-001",
+      "nom": "Coca-Cola 1.5L",
+      "slug": "coca-cola-1-5l",
+      "description_courte": "Boisson gazeuse rafraîchissante 1.5L",
+      "description_longue": "Le Coca-Cola original en bouteille de 1.5 litre. Parfait pour les repas en famille.",
+      "categorie": 2,
+      "marque": 2,
+      "code_barre": "5000112637922",
+      "sku": "SKU-CC-1500",
+      "prix_achat": "85.00",
+      "prix_vente": "120.00",
+      "tva": "10.00",
+      "unite_mesure": "l",
+      "poids": "1.500",
+      "image_principale": null,
+      "date_expiration": null,
+      "jours_avant_expiration": null,
+      "actif": true,
+      "en_promotion": false,
+      "nouveaute": false,
+      "produit_vedette": true,
+      "date_creation": "2025-01-01T08:00:00Z",
+      "date_modification": "2025-01-01T08:00:00Z",
+      "cree_par": 1
+    }
+  },
+  {
+    "model": "produits.produit",
+    "pk": 2,
+    "fields": {
+      "reference": "PRD-002",
+      "nom": "Nescafé Gold 200g",
+      "slug": "nescafe-gold-200g",
+      "description_courte": "Café soluble premium 200g",
+      "description_longue": "Nescafé Gold, un café riche et équilibré préparé à partir de grains soigneusement sélectionnés.",
+      "categorie": 3,
+      "marque": 1,
+      "code_barre": "7613035137578",
+      "sku": "SKU-NES-200",
+      "prix_achat": "350.00",
+      "prix_vente": "490.00",
+      "tva": "10.00",
+      "unite_mesure": "g",
+      "poids": "0.200",
+      "image_principale": null,
+      "date_expiration": "2026-12-31",
+      "jours_avant_expiration": 30,
+      "actif": true,
+      "en_promotion": false,
+      "nouveaute": false,
+      "produit_vedette": false,
+      "date_creation": "2025-01-01T08:00:00Z",
+      "date_modification": "2025-01-01T08:00:00Z",
+      "cree_par": 1
+    }
+  },
+  {
+    "model": "produits.produit",
+    "pk": 3,
+    "fields": {
+      "reference": "PRD-003",
+      "nom": "Riz Blanc 5kg",
+      "slug": "riz-blanc-5kg",
+      "description_courte": "Riz blanc de qualité supérieure 5kg",
+      "description_longue": "Riz blanc à grains longs, parfait pour accompagner tous vos plats. Cultivé localement.",
+      "categorie": 3,
+      "marque": 3,
+      "code_barre": "1234567890001",
+      "sku": "SKU-RIZ-5KG",
+      "prix_achat": "400.00",
+      "prix_vente": "550.00",
+      "tva": "0.00",
+      "unite_mesure": "kg",
+      "poids": "5.000",
+      "image_principale": null,
+      "date_expiration": null,
+      "jours_avant_expiration": null,
+      "actif": true,
+      "en_promotion": true,
+      "nouveaute": false,
+      "produit_vedette": false,
+      "date_creation": "2025-01-01T08:00:00Z",
+      "date_modification": "2025-01-01T08:00:00Z",
+      "cree_par": 1
+    }
+  },
+  {
+    "model": "produits.produit",
+    "pk": 4,
+    "fields": {
+      "reference": "PRD-004",
+      "nom": "Eau Minérale 500ml",
+      "slug": "eau-minerale-500ml",
+      "description_courte": "Eau minérale naturelle en bouteille 500ml",
+      "description_longue": "Eau minérale pure et fraîche, idéale pour la consommation quotidienne.",
+      "categorie": 2,
+      "marque": 3,
+      "code_barre": "1234567890002",
+      "sku": "SKU-EAU-500",
+      "prix_achat": "15.00",
+      "prix_vente": "25.00",
+      "tva": "0.00",
+      "unite_mesure": "ml",
+      "poids": "0.500",
+      "image_principale": null,
+      "date_expiration": "2026-06-30",
+      "jours_avant_expiration": 15,
+      "actif": true,
+      "en_promotion": false,
+      "nouveaute": true,
+      "produit_vedette": false,
+      "date_creation": "2025-01-01T08:00:00Z",
+      "date_modification": "2025-01-01T08:00:00Z",
+      "cree_par": 1
+    }
+  },
+  {
+    "model": "produits.varianteproduit",
+    "pk": 1,
+    "fields": {
+      "produit": 1,
+      "nom": "Contenance",
+      "valeur": "33cl",
+      "sku": "SKU-CC-330",
+      "code_barre": "5000112637915",
+      "prix_supplement": "0.00",
+      "stock": 200,
+      "actif": true,
+      "date_creation": "2025-01-01T08:00:00Z"
+    }
+  },
+  {
+    "model": "produits.varianteproduit",
+    "pk": 2,
+    "fields": {
+      "produit": 1,
+      "nom": "Contenance",
+      "valeur": "2L",
+      "sku": "SKU-CC-2000",
+      "code_barre": "5000112637908",
+      "prix_supplement": "20.00",
+      "stock": 80,
+      "actif": true,
+      "date_creation": "2025-01-01T08:00:00Z"
+    }
+  }
+]

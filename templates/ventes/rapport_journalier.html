@@ -1,0 +1,305 @@
+<!-- ================================== -->
+
+<!-- rapport_journalier.html -->
+{% extends 'base.html' %} {% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2><i class="fas fa-chart-bar"></i> Rapport Journalier</h2>
+  <div>
+    <input
+      type="date"
+      class="form-control"
+      id="dateSelector"
+      value="{{ date|date:'Y-m-d' }}"
+    />
+    <button onclick="exporterPDF()" class="btn btn-danger">
+      <i class="fas fa-file-pdf"></i> Exporter PDF
+    </button>
+    <button onclick="exporterExcel()" class="btn btn-success">
+      <i class="fas fa-file-excel"></i> Exporter Excel
+    </button>
+  </div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="stat-card blue">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="mb-1">Nombre de Ventes</h6>
+          <h3>{{ stats.total_ventes|default:0 }}</h3>
+        </div>
+        <i class="fas fa-shopping-cart fa-2x"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="stat-card green">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="mb-1">Chiffre d'Affaires</h6>
+          <h3>{{ stats.montant_total|default:0 }} HTG</h3>
+        </div>
+        <i class="fas fa-euro-sign fa-2x"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="stat-card orange">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="mb-1">Remises Accordées</h6>
+          <h3>{{ stats.montant_remises|default:0 }} HTG</h3>
+        </div>
+        <i class="fas fa-tags fa-2x"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="stat-card red">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="mb-1">Ticket Moyen</h6>
+          <h3>
+            {% if stats.total_ventes > 0 %} {% widthratio stats.montant_total
+            stats.total_ventes 1 %} HTG {% else %} 0 HTG {% endif %}
+          </h3>
+        </div>
+        <i class="fas fa-receipt fa-2x"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Graphiques -->
+<div class="row mb-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0">Ventes par Heure</h5>
+      </div>
+      <div class="card-body">
+        <canvas id="ventesParHeureChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0">Moyens de Paiement</h5>
+      </div>
+      <div class="card-body">
+        <canvas id="moyensPaiementChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Liste des ventes -->
+<div class="card">
+  <div class="card-header">
+    <h5 class="mb-0">Détail des Ventes</h5>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover" id="ventesTable">
+        <thead>
+          <tr>
+            <th>Heure</th>
+            <th>N° Ticket</th>
+            <th>Caisse</th>
+            <th>Caissier</th>
+            <th>Client</th>
+            <th>Articles</th>
+            <th class="text-end">Montant</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for vente in ventes %}
+          <tr>
+            <td>{{ vente.date_vente|date:"H:i" }}</td>
+            <td><strong>{{ vente.numero_ticket }}</strong></td>
+            <td>{{ vente.session_caisse.caisse.nom }}</td>
+            <td>{{ vente.caissier.get_full_name }}</td>
+            <td>
+              {% if vente.client %} {{ vente.client.nom }} {% else %}
+              <span class="text-muted">Anonyme</span>
+              {% endif %}
+            </td>
+            <td>
+              {{ vente.lignes.count }} article{{ vente.lignes.count|pluralize }}
+            </td>
+            <td class="text-end">
+              <strong>{{ vente.montant_ttc }} HTG</strong>
+            </td>
+            <td>
+              <span
+                class="badge {% if vente.statut == 'validee' %}bg-success {% elif vente.statut == 'annulee' %}bg-danger {% else %}bg-warning{% endif %}"
+              >
+                {{ vente.get_statut_display }}
+              </span>
+            </td>
+            <td>
+              <div class="btn-group btn-group-sm">
+                <button
+                  class="btn btn-outline-primary"
+                  onclick="voirDetails({{ vente.id }})"
+                >
+                  <i class="fas fa-eye"></i>
+                </button>
+                <a
+                  href="{% url 'ventes:imprimer_recu' vente.id %}"
+                  class="btn btn-outline-secondary"
+                  target="_blank"
+                >
+                  <i class="fas fa-print"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="9" class="text-center text-muted py-4">
+              <i class="fas fa-inbox fa-3x mb-3 d-block"></i>
+              Aucune vente pour cette date
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Top Produits -->
+<div class="card mt-4">
+  <div class="card-header">
+    <h5 class="mb-0">Top 10 Produits Vendus</h5>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Rang</th>
+            <th>Produit</th>
+            <th>Quantité</th>
+            <th>Chiffre d'Affaires</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Les données seraient générées dynamiquement via la vue -->
+          <tr>
+            <td>1</td>
+            <td>Produit Exemple</td>
+            <td>50</td>
+            <td>500 HTG</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<script>
+  // Graphique Ventes par Heure
+  const ctxHeure = document
+    .getElementById("ventesParHeureChart")
+    .getContext("2d");
+  new Chart(ctxHeure, {
+    type: "line",
+    data: {
+      labels: [
+        "8h",
+        "9h",
+        "10h",
+        "11h",
+        "12h",
+        "13h",
+        "14h",
+        "15h",
+        "16h",
+        "17h",
+        "18h",
+        "19h",
+      ],
+      datasets: [
+        {
+          label: "Nombre de ventes",
+          data: [2, 5, 8, 12, 15, 10, 8, 12, 18, 20, 15, 10],
+          borderColor: "rgb(75, 192, 192)",
+          tension: 0.4,
+          fill: true,
+          backgroundColor: "rgba(75, 192, 192, 0.2)",
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {
+          display: false,
+        },
+      },
+    },
+  });
+
+  // Graphique Moyens de Paiement
+  const ctxPaiement = document
+    .getElementById("moyensPaiementChart")
+    .getContext("2d");
+  new Chart(ctxPaiement, {
+    type: "doughnut",
+    data: {
+      labels: ["Espèces", "Carte", "Mobile"],
+      datasets: [
+        {
+          data: [45, 40, 15],
+          backgroundColor: [
+            "rgb(255, 99, 132)",
+            "rgb(54, 162, 235)",
+            "rgb(255, 205, 86)",
+          ],
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {
+          position: "bottom",
+        },
+      },
+    },
+  });
+
+  // Changement de date
+  document
+    .getElementById("dateSelector")
+    .addEventListener("change", function () {
+      window.location.href = "?date=" + this.value;
+    });
+
+  // Exporter PDF
+  function exporterPDF() {
+    window.print();
+  }
+
+  // Exporter Excel
+  function exporterExcel() {
+    alert("Export Excel en cours de développement");
+  }
+
+  // Voir détails
+  function voirDetails(venteId) {
+    // Ouvrir un modal avec les détails
+    alert("Détails de la vente #" + venteId);
+  }
+</script>
+{% endblock %}

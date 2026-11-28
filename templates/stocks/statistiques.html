@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Statistiques des Stocks{% endblock %}
+
+{% block extra_css %}
+<style>
+  .stat-card { border-radius:.875rem; border:none; box-shadow:0 2px 12px rgba(0,0,0,.07); }
+  .stat-card .icon-box {
+    width:52px; height:52px; border-radius:.75rem;
+    display:flex; align-items:center; justify-content:center; font-size:1.3rem;
+  }
+  .stat-value { font-size:1.75rem; font-weight:800; line-height:1.1; }
+  .section-label { font-size:.75rem; font-weight:700; letter-spacing:.08em;
+                   text-transform:uppercase; color:#6c757d; }
+  .mvt-badge { width:28px; height:28px; border-radius:50%;
+               display:flex; align-items:center; justify-content:center; font-size:.7rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-xl py-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="fas fa-chart-bar text-primary me-2"></i>Statistiques des Stocks</h2>
+      <p class="text-muted mb-0">Vue d'ensemble de votre gestion des stocks</p>
+    </div>
+    <a href="{% url 'stocks:liste_stocks' %}" class="btn btn-outline-secondary">
+      <i class="fas fa-boxes me-1"></i>Voir tous les stocks
+    </a>
+  </div>
+
+  <!-- ═══ KPI cards ═══ -->
+  <div class="row g-3 mb-4">
+
+    <div class="col-sm-6 col-xl-3">
+      <div class="card stat-card h-100">
+        <div class="card-body d-flex align-items-center gap-3 p-4">
+          <div class="icon-box bg-primary bg-opacity-10 text-primary">
+            <i class="fas fa-box-open"></i>
+          </div>
+          <div>
+            <div class="section-label">Produits stockés</div>
+            <div class="stat-value text-primary">{{ stats.total_produits }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+      <div class="card stat-card h-100">
+        <div class="card-body d-flex align-items-center gap-3 p-4">
+          <div class="icon-box bg-success bg-opacity-10 text-success">
+            <i class="fas fa-coins"></i>
+          </div>
+          <div>
+            <div class="section-label">Valeur totale</div>
+            <div class="stat-value text-success">{{ stats.valeur_totale|floatformat:0 }}</div>
+            <div class="text-muted small">HTG</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+      <div class="card stat-card h-100">
+        <div class="card-body d-flex align-items-center gap-3 p-4">
+          <div class="icon-box bg-warning bg-opacity-10 text-warning">
+            <i class="fas fa-exclamation-triangle"></i>
+          </div>
+          <div>
+            <div class="section-label">En alerte</div>
+            <div class="stat-value text-warning">{{ stats.stocks_alerte }}</div>
+            <div class="text-muted small">stocks sous le seuil</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+      <div class="card stat-card h-100">
+        <div class="card-body d-flex align-items-center gap-3 p-4">
+          <div class="icon-box bg-danger bg-opacity-10 text-danger">
+            <i class="fas fa-warehouse"></i>
+          </div>
+          <div>
+            <div class="section-label">Entrepôts actifs</div>
+            <div class="stat-value text-danger">{{ stats.total_entrepots }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="row g-4">
+
+    <!-- ═══ Stocks par entrepôt ═══ -->
+    <div class="col-xl-7">
+      <div class="card stat-card">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <span class="section-label">Stocks par entrepôt</span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-4">Entrepôt</th>
+                  <th class="text-center">Produits</th>
+                  <th class="text-end pe-4">Valeur (HTG)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for e in stocks_entrepots %}
+                <tr>
+                  <td class="ps-4">
+                    <div class="fw-semibold">{{ e.nom }}</div>
+                    <div class="text-muted small">{{ e.code }}</div>
+                  </td>
+                  <td class="text-center">
+                    <span class="badge bg-primary-subtle text-primary fw-bold">{{ e.nombre_produits|default:0 }}</span>
+                  </td>
+                  <td class="text-end pe-4 fw-semibold">
+                    {{ e.valeur|default:0|floatformat:0 }}
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="3" class="text-center text-muted py-4">Aucun entrepôt actif.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ Mouvements récents ═══ -->
+    <div class="col-xl-5">
+      <div class="card stat-card h-100">
+        <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+          <span class="section-label">10 derniers mouvements</span>
+          <a href="{% url 'stocks:liste_stocks' %}" class="btn btn-sm btn-outline-primary">Voir tout</a>
+        </div>
+        <div class="card-body p-0">
+          {% for m in mouvements_recents %}
+          <div class="d-flex align-items-center gap-3 px-4 py-3 border-bottom">
+            <div class="mvt-badge flex-shrink-0
+              {% if m.type_mouvement == 'entree' %}bg-success-subtle text-success
+              {% elif m.type_mouvement == 'sortie' %}bg-danger-subtle text-danger
+              {% elif m.type_mouvement == 'transfert' %}bg-info-subtle text-info
+              {% else %}bg-warning-subtle text-warning{% endif %}">
+              {% if m.type_mouvement == 'entree' %}<i class="fas fa-arrow-down fa-xs"></i>
+              {% elif m.type_mouvement == 'sortie' %}<i class="fas fa-arrow-up fa-xs"></i>
+              {% elif m.type_mouvement == 'transfert' %}<i class="fas fa-right-left fa-xs"></i>
+              {% else %}<i class="fas fa-sliders fa-xs"></i>{% endif %}
+            </div>
+            <div class="flex-grow-1 overflow-hidden">
+              <div class="fw-semibold text-truncate" style="font-size:.875rem;">{{ m.stock.produit.nom }}</div>
+              <div class="text-muted" style="font-size:.75rem;">
+                {{ m.get_type_mouvement_display }} &bull; {{ m.date_mouvement|date:"d/m/Y H:i" }}
+              </div>
+            </div>
+            <div class="text-end flex-shrink-0">
+              <span class="fw-bold {% if m.type_mouvement == 'entree' %}text-success{% else %}text-danger{% endif %}">
+                {% if m.type_mouvement == 'sortie' %}&minus;{% else %}&plus;{% endif %}{{ m.quantite }}
+              </span>
+            </div>
+          </div>
+          {% empty %}
+          <div class="text-center text-muted py-5">
+            <i class="fas fa-inbox fa-2x mb-2"></i>
+            <p class="mb-0 small">Aucun mouvement enregistré.</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

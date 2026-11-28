@@ -1,0 +1,159 @@
+<!-- templates/stocks/tableau_bord.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Tableau de Bord - Stocks{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-boxes"></i> Tableau de Bord - Stocks</h1>
+        <div>
+            <a href="{% url 'stocks:liste_stocks' %}" class="btn btn-primary">
+                <i class="fas fa-list"></i> Liste des stocks
+            </a>
+            <a href="{% url 'stocks:creer_stock' %}" class="btn btn-success">
+                <i class="fas fa-plus"></i> Nouveau stock
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-cubes"></i> Total Stocks</h5>
+                    <h2>{{ total_stocks }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-exclamation-triangle"></i> En Alerte</h5>
+                    <h2>{{ stocks_en_alerte }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-times-circle"></i> En Rupture</h5>
+                    <h2>{{ stocks_en_rupture }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-dollar-sign"></i> Valeur Totale</h5>
+                    <h2>{{ valeur_totale|floatformat:2 }} HTG</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Alertes actives -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-warning text-white">
+                    <h5><i class="fas fa-bell"></i> Alertes Actives ({{ alertes_actives }})</h5>
+                </div>
+                <div class="card-body">
+                    <a href="{% url 'stocks:alertes_stock' %}" class="btn btn-warning btn-block mb-3">
+                        Voir toutes les alertes
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stocks critiques -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5><i class="fas fa-exclamation-circle"></i> Stocks en Rupture</h5>
+                </div>
+                <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                    {% if stocks_critiques %}
+                        <div class="list-group">
+                            {% for stock in stocks_critiques %}
+                            <a href="{% url 'stocks:detail_stock' stock.pk %}" class="list-group-item list-group-item-action">
+                                <strong>{{ stock.produit.nom }}</strong>
+                                {% if stock.variante %} - {{ stock.variante.valeur }}{% endif %}
+                                <br>
+                                <small class="text-muted">{{ stock.entrepot.nom }}</small>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted">Aucun stock en rupture</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Produits proches de l'expiration -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5><i class="fas fa-calendar-times"></i> Expirations Proches (30 jours)</h5>
+                </div>
+                <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                    {% if peremptions_proches %}
+                        <div class="list-group">
+                            {% for peremption in peremptions_proches %}
+                            <div class="list-group-item">
+                                <strong>{{ peremption.stock.produit.nom }}</strong>
+                                <br>
+                                <small>Lot: {{ peremption.lot_numero }}</small>
+                                <br>
+                                <small class="text-danger">
+                                    Expire le: {{ peremption.date_expiration|date:"d/m/Y" }}
+                                    ({{ peremption.jours_avant_expiration }} jours)
+                                </small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted">Aucune expiration proche</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Mouvements récents -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5><i class="fas fa-exchange-alt"></i> Mouvements Récents</h5>
+                </div>
+                <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                    {% if mouvements_recents %}
+                        <div class="list-group">
+                            {% for mouvement in mouvements_recents %}
+                            <div class="list-group-item">
+                                <span class="badge badge-{{ mouvement.type_mouvement|lower }}">
+                                    {{ mouvement.get_type_mouvement_display }}
+                                </span>
+                                <strong>{{ mouvement.stock.produit.nom }}</strong>
+                                <br>
+                                <small>Quantité: {{ mouvement.quantite }}</small>
+                                <br>
+                                <small class="text-muted">
+                                    {{ mouvement.date_mouvement|date:"d/m/Y H:i" }} - {{ mouvement.utilisateur.username }}
+                                </small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted">Aucun mouvement récent</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

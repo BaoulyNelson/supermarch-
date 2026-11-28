@@ -1,0 +1,126 @@
+<!-- ================================== -->
+
+<!-- fermer_session.html -->
+{% extends 'base.html' %} {% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header bg-danger text-white">
+        <h4 class="mb-0">Fermeture de Session</h4>
+      </div>
+      <div class="card-body">
+        <div class="alert alert-warning">
+          <i class="fas fa-exclamation-triangle"></i>
+          Vous êtes sur le point de fermer la session {{ session.numero_session
+          }}
+        </div>
+
+        <div class="row mb-4">
+          <div class="col-md-4">
+            <div class="card bg-light">
+              <div class="card-body text-center">
+                <h6>Montant Ouverture</h6>
+                <h3>{{ session.montant_ouverture }} HTG</h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card bg-light">
+              <div class="card-body text-center">
+                <h6>Total Ventes</h6>
+                <h3>{{ session.montant_total_ventes }} HTG</h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card bg-success text-white">
+              <div class="card-body text-center">
+                <h6>Montant Théorique</h6>
+                <h3>{{ montant_theorique }} HTG</h3>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="mb-4">
+            <label class="form-label">Montant Réel en Caisse *</label>
+            <div class="input-group input-group-lg">
+              <input
+                type="number"
+                step="0.01"
+                name="montant_reel"
+                class="form-control"
+                required
+                id="montantReel"
+              />
+              <span class="input-group-text">HTG</span>
+            </div>
+            <small class="form-text text-muted">
+              Comptez l'argent dans la caisse et entrez le montant exact
+            </small>
+          </div>
+
+          <div class="mb-4" id="ecartDisplay" style="display: none">
+            <div class="alert" id="ecartAlert">
+              <strong>Écart détecté:</strong>
+              <span id="ecartValue"></span>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label">Notes de Fermeture</label>
+            <textarea
+              name="notes_fermeture"
+              class="form-control"
+              rows="3"
+              placeholder="Remarques, observations..."
+            ></textarea>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-danger btn-lg">
+              <i class="fas fa-lock"></i> Fermer la Session
+            </button>
+            <a
+              href="{% url 'ventes:detail_session' session.id %}"
+              class="btn btn-secondary"
+              >Annuler</a
+            >
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const montantTheorique = {{ montant_theorique }};
+
+  document.getElementById('montantReel').addEventListener('input', function() {
+      const montantReel = parseFloat(this.value) || 0;
+      const ecart = montantReel - montantTheorique;
+
+      if (Math.abs(ecart) > 0.01) {
+          const ecartDisplay = document.getElementById('ecartDisplay');
+          const ecartAlert = document.getElementById('ecartAlert');
+          const ecartValue = document.getElementById('ecartValue');
+
+          ecartDisplay.style.display = 'block';
+          ecartValue.textContent = ecart.toFixed(2) + ' HTG';
+
+          if (ecart > 0) {
+              ecartAlert.className = 'alert alert-warning';
+              ecartValue.style.color = 'orange';
+          } else {
+              ecartAlert.className = 'alert alert-danger';
+              ecartValue.style.color = 'red';
+          }
+      } else {
+          document.getElementById('ecartDisplay').style.display = 'none';
+      }
+  });
+</script>
+{% endblock %}

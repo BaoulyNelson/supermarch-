@@ -1,0 +1,245 @@
+<!-- ================================== -->
+
+<!-- ouvrir_session.html -->
+{% extends 'base.html' %} {% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">
+        <h4 class="mb-0">Ouvrir une Session de Caisse</h4>
+      </div>
+      <div class="card-body">
+        <div class="mb-4 text-center">
+          <h5>{{ caisse.nom }}</h5>
+          <p class="text-muted">{{ caisse.numero_caisse }}</p>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label">Caissier</label>
+            <input
+              type="text"
+              class="form-control"
+              value="{{ user.get_full_name }}"
+              readonly
+            />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label"
+              >Montant d'ouverture (Fond de caisse)</label
+            >
+            <div class="input-group input-group-lg">
+              <input
+                type="number"
+                step="0.01"
+                name="montant_ouverture"
+                class="form-control"
+                value="{{ caisse.fond_caisse }}"
+                required
+              />
+              <span class="input-group-text">HTG</span>
+            </div>
+            <small class="form-text text-muted">
+              Fond de caisse recommandé: {{ caisse.fond_caisse }} HTG
+            </small>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Notes (optionnel)</label>
+            <textarea
+              name="notes_ouverture"
+              class="form-control"
+              rows="3"
+            ></textarea>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-success btn-lg">
+              <i class="fas fa-unlock"></i> Ouvrir la Session
+            </button>
+            <a href="{% url 'ventes:liste_caisses' %}" class="btn btn-secondary"
+              >Annuler</a
+            >
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+<!-- ================================== -->
+
+<!-- detail_session.html -->
+{% extends 'base.html' %} {% block content %}
+<div class="mb-4">
+  <div class="d-flex justify-content-between align-items-center">
+    <h2>
+      <i class="fas fa-file-invoice"></i> Session {{ session.numero_session }}
+    </h2>
+    {% if session.statut == 'ouverte' %}
+    <a
+      href="{% url 'ventes:fermer_session' session.id %}"
+      class="btn btn-danger"
+    >
+      <i class="fas fa-lock"></i> Fermer la Session
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="stat-card blue">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="mb-1">Montant Ouverture</h6>
+          <h3>{{ session.montant_ouverture }} HTG</h3>
+        </div>
+        <i class="fas fa-money-bill-wave fa-2x"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="stat-card green">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="mb-1">Nombre de Ventes</h6>
+          <h3>{{ session.nombre_ventes }}</h3>
+        </div>
+        <i class="fas fa-shopping-cart fa-2x"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="stat-card orange">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="mb-1">Total Ventes</h6>
+          <h3>{{ session.montant_total_ventes }} HTG</h3>
+        </div>
+        <i class="fas fa-euro-sign fa-2x"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div
+      class="stat-card {% if session.ecart >= 0 %}green{% else %}red{% endif %}"
+    >
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="mb-1">Écart</h6>
+          <h3>{{ session.ecart }} HTG</h3>
+        </div>
+        <i class="fas fa-balance-scale fa-2x"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h5 class="mb-0">Détails de la Session</h5>
+  </div>
+  <div class="card-body">
+    <div class="row">
+      <div class="col-md-6">
+        <p><strong>ventes:</strong> {{ session.caisse.nom }}</p>
+        <p><strong>Caissier:</strong> {{ session.caissier.get_full_name }}</p>
+        <p>
+          <strong>Statut:</strong>
+          <span
+            class="badge bg-{% if session.statut == 'ouverte' %}success{% else %}secondary{% endif %}"
+          >
+            {{ session.get_statut_display }}
+          </span>
+        </p>
+      </div>
+      <div class="col-md-6">
+        <p>
+          <strong>Date d'ouverture:</strong> {{
+          session.date_ouverture|date:"d/m/Y H:i" }}
+        </p>
+        {% if session.date_fermeture %}
+        <p>
+          <strong>Date de fermeture:</strong> 
+          {{ session.date_fermeture|date:"d/m/Y H:i" }}
+        </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-header">
+    <h5 class="mb-0">Ventes de la Session</h5>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th>Numéro</th>
+            <th>Ticket</th>
+            <th>Date</th>
+            <th>Client</th>
+            <th>Montant</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for vente in ventes %}
+          <tr>
+            <td>{{ vente.numero_vente }}</td>
+            <td>{{ vente.numero_ticket }}</td>
+            <td>{{ vente.date_vente|date:"d/m/Y H:i" }}</td>
+            <td>{{ vente.client.nom|default:"Client anonyme" }}</td>
+            <td class="text-end">
+              <strong>{{ vente.montant_ttc }} HTG</strong>
+            </td>
+            <td>
+              <span
+                class="badge {% if vente.statut == 'validee' %}bg-success {% elif vente.statut == 'annulee' %}bg-danger {% else %}bg-warning{% endif %}"
+              >
+                {{ vente.get_statut_display }}
+              </span>
+            </td>
+            <td>
+              <a
+                href="{% url 'ventes:imprimer_recu' vente.id %}"
+                class="btn btn-sm btn-outline-primary"
+                target="_blank"
+              >
+                <i class="fas fa-print"></i>
+              </a>
+              {% if vente.statut == 'validee' %}
+              <a
+                href="{% url 'ventes:creer_retour' vente.id %}"
+                class="btn btn-sm btn-outline-warning"
+              >
+                <i class="fas fa-undo"></i>
+              </a>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center text-muted">
+              Aucune vente pour cette session
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,441 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Inventaire {{ inventaire.numero_inventaire }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'dashboard_admin:dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'inventaire:liste' %}">Inventaires</a></li>
+            <li class="breadcrumb-item active">{{ inventaire.numero_inventaire }}</li>
+        </ol>
+    </nav>
+
+    <!-- En-tête avec actions -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-clipboard-data text-primary me-2"></i>
+                {{ inventaire.numero_inventaire }}
+            </h1>
+            <p class="text-muted mb-0">
+                <i class="bi bi-building me-1"></i>{{ inventaire.entrepot.nom }}
+                {% if inventaire.rayon %}
+                <span class="mx-2">•</span>
+                <i class="bi bi-diagram-3 me-1"></i>{{ inventaire.rayon.nom }}
+                {% endif %}
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            {% if inventaire.statut == 'planifie' %}
+            <a href="{% url 'inventaire:demarrer' inventaire.pk %}" 
+               class="btn btn-success">
+                <i class="bi bi-play-fill me-2"></i>Démarrer l'inventaire
+            </a>
+            {% elif inventaire.statut == 'en_cours' %}
+            <a href="{% url 'inventaire:terminer' inventaire.pk %}" 
+               class="btn btn-info">
+                <i class="bi bi-check-circle me-2"></i>Terminer l'inventaire
+            </a>
+            {% elif inventaire.statut == 'termine' %}
+            <a href="{% url 'inventaire:valider' inventaire.pk %}" 
+               class="btn btn-success">
+                <i class="bi bi-shield-check me-2"></i>Valider l'inventaire
+            </a>
+            <a href="{% url 'inventaire:generer_rapport' inventaire.pk %}" 
+               class="btn btn-outline-primary">
+                <i class="bi bi-file-earmark-pdf me-2"></i>Générer rapport
+            </a>
+            {% endif %}
+            <button class="btn btn-outline-secondary" onclick="window.print()">
+                <i class="bi bi-printer"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Colonne principale -->
+        <div class="col-lg-8">
+            
+            <!-- Progression globale -->
+            {% if inventaire.statut == 'en_cours' or inventaire.statut == 'termine' %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="fw-semibold mb-3">
+                        <i class="bi bi-graph-up me-2 text-primary"></i>
+                        Progression de l'inventaire
+                    </h5>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="text-center p-3 bg-light rounded">
+                                <div class="display-6 fw-bold text-primary">
+                                    {{ inventaire.pourcentage_completion|floatformat:0 }}%
+                                </div>
+                                <small class="text-muted">Complété</small>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="fw-semibold">Lignes comptées</span>
+                                    <span>{{ inventaire.nombre_lignes_comptees }} / {{ inventaire.nombre_lignes_total }}</span>
+                                </div>
+                                <div class="progress" style="height: 10px;">
+                                    <div class="progress-bar bg-primary" 
+                                         role="progressbar" 
+                                         style="width: {{ inventaire.pourcentage_completion }}%">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-check-circle text-success me-2"></i>
+                                        <small>{{ inventaire.nombre_lignes_comptees }} comptées</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-exclamation-triangle text-warning me-2"></i>
+                                        <small>{{ inventaire.nombre_ecarts }} écarts détectés</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Tableau des lignes d'inventaire -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 fw-semibold">
+                            <i class="bi bi-list-check me-2 text-muted"></i>
+                            Lignes d'inventaire ({{ lignes.count }})
+                        </h5>
+                        <div class="input-group" style="max-width: 300px;">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="bi bi-search text-muted"></i>
+                            </span>
+                            <input type="text" 
+                                   class="form-control border-start-0" 
+                                   placeholder="Rechercher un produit..."
+                                   id="searchLigne">
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if lignes %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="border-0">Produit</th>
+                                    <th class="border-0 text-center">Qté Théorique</th>
+                                    <th class="border-0 text-center">Qté Comptée</th>
+                                    <th class="border-0 text-center">Écart</th>
+                                    <th class="border-0 text-center">Valeur Écart</th>
+                                    <th class="border-0 text-center">Statut</th>
+                                    <th class="border-0 text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ligne in lignes %}
+                                <tr class="ligne-inventaire">
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-light rounded p-2 me-2">
+                                                <i class="bi bi-box text-muted"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-semibold">{{ ligne.stock.produit.nom }}</div>
+                                                <small class="text-muted">
+                                                    Réf: {{ ligne.stock.produit.reference }}
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-light text-dark border">
+                                            {{ ligne.quantite_theorique }}
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        {% if ligne.quantite_comptee is not None %}
+                                        <span class="badge bg-info">
+                                            {{ ligne.quantite_comptee }}
+                                        </span>
+                                        {% else %}
+                                        <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if ligne.quantite_comptee is not None %}
+                                            {% if ligne.ecart > 0 %}
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-arrow-up"></i> +{{ ligne.ecart }}
+                                            </span>
+                                            {% elif ligne.ecart < 0 %}
+                                            <span class="badge bg-danger">
+                                                <i class="bi bi-arrow-down"></i> {{ ligne.ecart }}
+                                            </span>
+                                            {% else %}
+                                            <span class="badge bg-secondary">
+                                                <i class="bi bi-check"></i> 0
+                                            </span>
+                                            {% endif %}
+                                        {% else %}
+                                        <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if ligne.valeur_ecart != 0 %}
+                                        <span class="fw-semibold {% if ligne.valeur_ecart > 0 %}text-success{% else %}text-danger{% endif %}">
+                                            {{ ligne.valeur_ecart|floatformat:2 }} HTG
+                                        </span>
+                                        {% else %}
+                                        <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if ligne.statut == 'a_compter' %}
+                                        <span class="badge bg-secondary">
+                                            <i class="bi bi-clock me-1"></i>À compter
+                                        </span>
+                                        {% elif ligne.statut == 'compte' %}
+                                        <span class="badge bg-warning">
+                                            <i class="bi bi-eye me-1"></i>Compté
+                                        </span>
+                                        {% elif ligne.statut == 'verifie' %}
+                                        <span class="badge bg-info">
+                                            <i class="bi bi-check-circle me-1"></i>Vérifié
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-shield-check me-1"></i>Validé
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="btn-group btn-group-sm">
+                                            {% if inventaire.statut == 'en_cours' and ligne.statut == 'a_compter' %}
+                                            <a href="{% url 'inventaire:compter_ligne' ligne.pk %}" 
+                                               class="btn btn-outline-primary"
+                                               data-bs-toggle="tooltip"
+                                               title="Compter">
+                                                <i class="bi bi-calculator"></i>
+                                            </a>
+                                            {% endif %}
+                                            
+                                            {% if ligne.statut == 'compte' %}
+                                            <a href="{% url 'inventaire:verifier_ligne' ligne.pk %}" 
+                                               class="btn btn-outline-success"
+                                               data-bs-toggle="tooltip"
+                                               title="Vérifier">
+                                                <i class="bi bi-check-circle"></i>
+                                            </a>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-inbox display-4 text-muted"></i>
+                        <p class="text-muted mt-3">Aucune ligne d'inventaire</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Colonne latérale -->
+        <div class="col-lg-4">
+            
+            <!-- Informations générales -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="fw-semibold mb-3">
+                        <i class="bi bi-info-circle me-2 text-primary"></i>
+                        Informations générales
+                    </h6>
+
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-1">Statut</small>
+                        {% if inventaire.statut == 'planifie' %}
+                        <span class="badge bg-secondary px-3 py-2">
+                            <i class="bi bi-calendar-event me-1"></i>Planifié
+                        </span>
+                        {% elif inventaire.statut == 'en_cours' %}
+                        <span class="badge bg-warning px-3 py-2">
+                            <i class="bi bi-hourglass-split me-1"></i>En cours
+                        </span>
+                        {% elif inventaire.statut == 'termine' %}
+                        <span class="badge bg-info px-3 py-2">
+                            <i class="bi bi-check-circle me-1"></i>Terminé
+                        </span>
+                        {% elif inventaire.statut == 'valide' %}
+                        <span class="badge bg-success px-3 py-2">
+                            <i class="bi bi-shield-check me-1"></i>Validé
+                        </span>
+                        {% else %}
+                        <span class="badge bg-danger px-3 py-2">
+                            <i class="bi bi-x-circle me-1"></i>Annulé
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-1">Type d'inventaire</small>
+                        <strong>{{ inventaire.get_type_inventaire_display }}</strong>
+                    </div>
+
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-1">Date prévue</small>
+                        <strong>{{ inventaire.date_prevue|date:"d/m/Y" }}</strong>
+                    </div>
+
+                    {% if inventaire.date_debut %}
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-1">Date de début</small>
+                        <strong>{{ inventaire.date_debut|date:"d/m/Y H:i" }}</strong>
+                    </div>
+                    {% endif %}
+
+                    {% if inventaire.date_fin %}
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-1">Date de fin</small>
+                        <strong>{{ inventaire.date_fin|date:"d/m/Y H:i" }}</strong>
+                    </div>
+                    {% endif %}
+
+                    <hr class="my-3">
+
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-2">Responsable</small>
+                        <div class="d-flex align-items-center">
+                            <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-2">
+                                <i class="bi bi-person text-primary"></i>
+                            </div>
+                            <strong>{{ inventaire.responsable.get_full_name|default:inventaire.responsable.username }}</strong>
+                        </div>
+                    </div>
+
+                    {% if inventaire.equipe.exists %}
+                    <div>
+                        <small class="text-muted d-block mb-2">Équipe ({{ inventaire.equipe.count }})</small>
+                        {% for membre in inventaire.equipe.all %}
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="bg-secondary bg-opacity-10 rounded-circle p-1 me-2">
+                                <i class="bi bi-person-fill text-secondary small"></i>
+                            </div>
+                            <small>{{ membre.get_full_name|default:membre.username }}</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Statistiques financières -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="fw-semibold mb-3">
+                        <i class="bi bi-currency-dollar me-2 text-success"></i>
+                        Valeur de l'inventaire
+                    </h6>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small class="text-muted">Valeur théorique</small>
+                            <strong class="text-primary">{{ inventaire.valeur_theorique|floatformat:2 }} HTG</strong>
+                        </div>
+                        <div class="progress" style="height: 4px;">
+                            <div class="progress-bar bg-primary" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    {% if inventaire.valeur_reelle > 0 %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small class="text-muted">Valeur réelle</small>
+                            <strong class="text-info">{{ inventaire.valeur_reelle|floatformat:2 }} HTG</strong>
+                        </div>
+                        <div class="progress" style="height: 4px;">
+                            <div class="progress-bar bg-info" style="width: {{ inventaire.valeur_reelle|floatformat:0 }}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="alert {% if inventaire.valeur_ecart >= 0 %}alert-success{% else %}alert-danger{% endif %} mb-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>Écart</strong>
+                                <small class="d-block">
+                                    {% if inventaire.valeur_ecart >= 0 %}
+                                    Excédent
+                                    {% else %}
+                                    Manquant
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <div class="h5 mb-0 fw-bold">
+                                {{ inventaire.valeur_ecart|floatformat:2 }} HTG
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Notes -->
+            {% if inventaire.notes %}
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="fw-semibold mb-3">
+                        <i class="bi bi-sticky me-2 text-warning"></i>
+                        Notes
+                    </h6>
+                    <p class="text-muted mb-0 small">{{ inventaire.notes }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialiser les tooltips
+    var tooltips = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltips.map(function(el) {
+        return new bootstrap.Tooltip(el);
+    });
+
+    // Recherche dans les lignes
+    const searchInput = document.getElementById('searchLigne');
+    if (searchInput) {
+        searchInput.addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('.ligne-inventaire');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Modifier le stock – {{ stock.produit.nom }}{% endblock %}
+
+{% block content %}
+<div class="container-xl py-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h2 class="fw-bold mb-1">
+        <i class="fas fa-edit text-primary me-2"></i>Modifier le stock
+      </h2>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0 small">
+          <li class="breadcrumb-item"><a href="{% url 'stocks:liste_stocks' %}">Stocks</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'stocks:detail' stock.pk %}">{{ stock.produit.nom }}</a></li>
+          <li class="breadcrumb-item active">Modifier</li>
+        </ol>
+      </nav>
+    </div>
+    <a href="{% url 'stocks:detail' stock.pk %}" class="btn btn-outline-secondary">
+      <i class="fas fa-arrow-left me-1"></i>Retour
+    </a>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+      {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="row g-4">
+
+    <!-- Formulaire principal -->
+    <div class="col-xl-8">
+      <div class="card border-0 shadow-sm" style="border-radius:.875rem;">
+        <div class="card-header bg-white border-bottom px-4 py-3 fw-semibold">
+          <i class="fas fa-sliders me-2 text-muted"></i>Paramètres du stock
+        </div>
+        <div class="card-body p-4">
+
+          <!-- Info produit (non modifiable) -->
+          <div class="alert alert-light border mb-4">
+            <div class="row g-2">
+              <div class="col-sm-6">
+                <span class="text-muted small">Produit</span>
+                <div class="fw-bold">{{ stock.produit.nom }}</div>
+              </div>
+              <div class="col-sm-6">
+                <span class="text-muted small">Entrepôt</span>
+                <div class="fw-bold">{{ stock.entrepot.nom }}</div>
+              </div>
+              {% if stock.variante %}
+              <div class="col-sm-6">
+                <span class="text-muted small">Variante</span>
+                <div class="fw-bold">{{ stock.variante.valeur }}</div>
+              </div>
+              {% endif %}
+              {% if stock.rayon %}
+              <div class="col-sm-6">
+                <span class="text-muted small">Rayon</span>
+                <div class="fw-bold">{{ stock.rayon.nom }}</div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+
+          <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+              {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="row g-3">
+
+              {% for field in form %}
+              <div class="col-md-{% if field.name == 'emplacement' %}12{% else %}6{% endif %}">
+                <label for="{{ field.id_for_label }}" class="form-label fw-semibold" style="font-size:.875rem;">
+                  {{ field.label }}
+                  {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                </label>
+                {{ field }}
+                {% if field.help_text %}
+                  <div class="form-text">{{ field.help_text }}</div>
+                {% endif %}
+                {% if field.errors %}
+                  <div class="text-danger small mt-1">
+                    {% for e in field.errors %}{{ e }}{% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+              {% endfor %}
+
+            </div>
+
+            <div class="d-flex gap-2 mt-4 pt-3 border-top">
+              <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                <i class="fas fa-save me-2"></i>Enregistrer les modifications
+              </button>
+              <a href="{% url 'stocks:detail' stock.pk %}" class="btn btn-outline-secondary px-4">
+                Annuler
+              </a>
+            </div>
+
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar info -->
+    <div class="col-xl-4">
+      <div class="card border-0 shadow-sm" style="border-radius:.875rem; position:sticky; top:1.5rem;">
+        <div class="card-header bg-white border-bottom px-4 py-3 fw-semibold">
+          <i class="fas fa-info-circle me-2 text-muted"></i>État actuel
+        </div>
+        <div class="card-body p-0">
+          <table class="table table-sm table-borderless mb-0 p-2">
+            <tr>
+              <td class="ps-4 text-muted">Quantité disponible</td>
+              <td class="pe-4 text-end fw-bold {% if stock.en_alerte %}text-warning{% endif %}">
+                {{ stock.quantite_disponible }}
+                {% if stock.en_alerte %}<i class="fas fa-exclamation-triangle ms-1"></i>{% endif %}
+              </td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Quantité réservée</td>
+              <td class="pe-4 text-end fw-bold">{{ stock.quantite_reservee }}</td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Valeur estimée</td>
+              <td class="pe-4 text-end fw-bold text-primary">{{ stock.valeur_stock|floatformat:2 }} HTG</td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Dernière entrée</td>
+              <td class="pe-4 text-end small">{{ stock.date_derniere_entree|date:"d/m/Y"|default:"–" }}</td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Dernière sortie</td>
+              <td class="pe-4 text-end small">{{ stock.date_derniere_sortie|date:"d/m/Y"|default:"–" }}</td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Créé le</td>
+              <td class="pe-4 text-end small">{{ stock.date_creation|date:"d/m/Y" }}</td>
+            </tr>
+          </table>
+        </div>
+        <div class="card-footer bg-white border-top px-4 py-3">
+          <a href="{% url 'stocks:entree_stock' stock.pk %}" class="btn btn-success btn-sm w-100 mb-2">
+            <i class="fas fa-arrow-down me-1"></i>Entrée de stock
+          </a>
+          <a href="{% url 'stocks:sortie_stock' stock.pk %}" class="btn btn-danger btn-sm w-100">
+            <i class="fas fa-arrow-up me-1"></i>Sortie de stock
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('form input:not([type=hidden]), form textarea, form select').forEach(function(el) {
+  el.classList.add(el.tagName === 'SELECT' ? 'form-select' : 'form-control');
+});
+</script>
+{% endblock %}

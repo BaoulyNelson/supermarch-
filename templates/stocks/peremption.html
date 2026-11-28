@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gestion des Péremptions{% endblock %}
+
+{% block extra_css %}
+<style>
+  .section-title { font-size:1rem; font-weight:700; letter-spacing:.03em; text-transform:uppercase; }
+  .lot-card { border-radius:.75rem; transition:box-shadow .15s; }
+  .lot-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.1); }
+  .days-badge { font-size:1.25rem; font-weight:800; line-height:1; }
+  .progress-thin { height:6px; border-radius:3px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-xl py-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="fas fa-calendar-times text-danger me-2"></i>Péremptions</h2>
+      <p class="text-muted mb-0">Suivi des produits expirés et bientôt périmés</p>
+    </div>
+    <a href="{% url 'stocks:liste_stocks' %}" class="btn btn-outline-secondary">
+      <i class="fas fa-arrow-left me-1"></i>Retour aux stocks
+    </a>
+  </div>
+
+  <!-- Stats rapides -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+      <div class="card border-0 border-start border-danger border-4 shadow-sm">
+        <div class="card-body py-3">
+          <div class="text-muted small">Produits expirés</div>
+          <div class="fs-3 fw-bold text-danger">{{ perimes.count }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card border-0 border-start border-warning border-4 shadow-sm">
+        <div class="card-body py-3">
+          <div class="text-muted small">Expirent sous 30 jours</div>
+          <div class="fs-3 fw-bold text-warning">{{ bientot_perimes.count }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SECTION 1 : Expirés ═══════════ -->
+  <div class="mb-5">
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <span class="section-title text-danger"><i class="fas fa-skull-crossbones me-2"></i>Produits expirés</span>
+      <span class="badge bg-danger">{{ perimes.count }}</span>
+    </div>
+
+    {% if perimes %}
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Produit</th>
+              <th>Entrepôt</th>
+              <th>N° Lot</th>
+              <th>Date expiration</th>
+              <th>Jours dépassés</th>
+              <th>Qté restante</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in perimes %}
+            <tr class="table-danger">
+              <td>
+                <a href="{% url 'stocks:detail' p.stock.pk %}" class="fw-semibold text-decoration-none text-danger">
+                  {{ p.stock.produit.nom }}
+                </a>
+              </td>
+              <td class="text-muted small">{{ p.stock.entrepot.nom }}</td>
+              <td><code>{{ p.lot_numero }}</code></td>
+              <td>{{ p.date_expiration|date:"d/m/Y" }}</td>
+              <td>
+                <span class="badge bg-danger">
+                  {{ p.jours_avant_expiration|default:"0"|cut:"-" }} jours
+                </span>
+              </td>
+              <td><strong>{{ p.quantite_restante }}</strong></td>
+              <td>
+                <a href="{% url 'stocks:mouvement_stock' p.stock.pk %}" class="btn btn-sm btn-outline-danger">
+                  <i class="fas fa-trash-alt me-1"></i>Traiter
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="card border-0 shadow-sm">
+      <div class="card-body text-center py-4 text-muted">
+        <i class="fas fa-check-circle text-success fa-2x mb-2"></i>
+        <p class="mb-0">Aucun produit expiré.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ═══════════ SECTION 2 : Bientôt périmés ═══════════ -->
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <span class="section-title text-warning"><i class="fas fa-clock me-2"></i>Expirent dans les 30 jours</span>
+      <span class="badge bg-warning text-dark">{{ bientot_perimes.count }}</span>
+    </div>
+
+    {% if bientot_perimes %}
+    <div class="row g-3">
+      {% for p in bientot_perimes %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card lot-card border-0 shadow-sm h-100">
+          <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div>
+                <a href="{% url 'stocks:detail' p.stock.pk %}" class="fw-bold text-decoration-none">
+                  {{ p.stock.produit.nom }}
+                </a>
+                <div class="text-muted small">{{ p.stock.entrepot.nom }} &mdash; Lot <code>{{ p.lot_numero }}</code></div>
+              </div>
+              <div class="text-end">
+                <div class="days-badge {% if p.jours_avant_expiration <= 7 %}text-danger{% else %}text-warning{% endif %}">
+                  {{ p.jours_avant_expiration }}
+                </div>
+                <div class="text-muted" style="font-size:.7rem;">jour{{ p.jours_avant_expiration|pluralize }}</div>
+              </div>
+            </div>
+
+            {% with pct=p.jours_avant_expiration|divisibleby:30 %}
+            <div class="progress progress-thin mb-3">
+              <div class="progress-bar {% if p.jours_avant_expiration <= 7 %}bg-danger{% else %}bg-warning{% endif %}"
+                   style="width:{{ p.jours_avant_expiration }}0%"></div>
+            </div>
+            {% endwith %}
+
+            <div class="d-flex justify-content-between text-muted small">
+              <span><i class="fas fa-calendar me-1"></i>Exp. {{ p.date_expiration|date:"d/m/Y" }}</span>
+              <span><i class="fas fa-boxes me-1"></i>{{ p.quantite_restante }} unités</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card border-0 shadow-sm">
+      <div class="card-body text-center py-4 text-muted">
+        <i class="fas fa-check-circle text-success fa-2x mb-2"></i>
+        <p class="mb-0">Aucun produit n'expire dans les 30 prochains jours.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,292 @@
+[
+  {
+    "model": "ventes.caisse",
+    "pk": 1,
+    "fields": {
+      "numero_caisse": "CAISSE-01",
+      "nom": "Caisse Principale",
+      "emplacement": "Entrée principale - Zone A",
+      "fond_caisse": "5000.00",
+      "montant_actuel": "32450.00",
+      "statut": "ouverte",
+      "caissier_actuel": 1,
+      "date_ouverture": "2025-04-22T08:00:00Z",
+      "date_fermeture": null,
+      "actif": true,
+      "date_creation": "2025-01-01T08:00:00Z"
+    }
+  },
+  {
+    "model": "ventes.caisse",
+    "pk": 2,
+    "fields": {
+      "numero_caisse": "CAISSE-02",
+      "nom": "Caisse Rapide",
+      "emplacement": "Sortie latérale - Zone B",
+      "fond_caisse": "3000.00",
+      "montant_actuel": "3000.00",
+      "statut": "fermee",
+      "caissier_actuel": null,
+      "date_ouverture": null,
+      "date_fermeture": "2025-04-21T20:00:00Z",
+      "actif": true,
+      "date_creation": "2025-01-01T08:00:00Z"
+    }
+  },
+  {
+    "model": "ventes.sessioncaisse",
+    "pk": 1,
+    "fields": {
+      "caisse": 1,
+      "caissier": 1,
+      "numero_session": "SC202504220001",
+      "montant_ouverture": "5000.00",
+      "montant_theorique": "32450.00",
+      "montant_reel": null,
+      "ecart": "0.00",
+      "nombre_ventes": 3,
+      "montant_total_ventes": "27450.00",
+      "date_ouverture": "2025-04-22T08:00:00Z",
+      "date_fermeture": null,
+      "statut": "ouverte",
+      "notes_ouverture": "Ouverture normale. Fond de caisse vérifié.",
+      "notes_fermeture": ""
+    }
+  },
+  {
+    "model": "ventes.sessioncaisse",
+    "pk": 2,
+    "fields": {
+      "caisse": 2,
+      "caissier": 1,
+      "numero_session": "SC202504210001",
+      "montant_ouverture": "3000.00",
+      "montant_theorique": "18500.00",
+      "montant_reel": "18450.00",
+      "ecart": "-50.00",
+      "nombre_ventes": 5,
+      "montant_total_ventes": "15500.00",
+      "date_ouverture": "2025-04-21T08:00:00Z",
+      "date_fermeture": "2025-04-21T20:00:00Z",
+      "statut": "fermee",
+      "notes_ouverture": "Ouverture caisse rapide.",
+      "notes_fermeture": "Léger écart de 50 HTG à investiguer."
+    }
+  },
+  {
+    "model": "ventes.vente",
+    "pk": 1,
+    "fields": {
+      "numero_vente": "V202504220001",
+      "numero_ticket": "T2025042208001234",
+      "session_caisse": 1,
+      "caissier": 1,
+      "client": null,
+      "carte_fidelite": null,
+      "montant_articles": "865.00",
+      "montant_remise": "0.00",
+      "montant_ht": "865.00",
+      "montant_tva": "86.50",
+      "montant_ttc": "951.50",
+      "montant_paye": "1000.00",
+      "monnaie_rendue": "48.50",
+      "coupons_utilises": [],
+      "points_fidelite_gagnes": 9,
+      "points_fidelite_utilises": 0,
+      "statut": "validee",
+      "notes": "",
+      "date_vente": "2025-04-22T09:15:00Z",
+      "date_modification": "2025-04-22T09:16:00Z"
+    }
+  },
+  {
+    "model": "ventes.vente",
+    "pk": 2,
+    "fields": {
+      "numero_vente": "V202504220002",
+      "numero_ticket": "T2025042210005678",
+      "session_caisse": 1,
+      "caissier": 1,
+      "client": null,
+      "carte_fidelite": null,
+      "montant_articles": "1650.00",
+      "montant_remise": "82.50",
+      "montant_ht": "1567.50",
+      "montant_tva": "156.75",
+      "montant_ttc": "1724.25",
+      "montant_paye": "2000.00",
+      "monnaie_rendue": "275.75",
+      "coupons_utilises": [],
+      "points_fidelite_gagnes": 17,
+      "points_fidelite_utilises": 0,
+      "statut": "validee",
+      "notes": "Remise 5% appliquée",
+      "date_vente": "2025-04-22T10:30:00Z",
+      "date_modification": "2025-04-22T10:31:00Z"
+    }
+  },
+  {
+    "model": "ventes.vente",
+    "pk": 3,
+    "fields": {
+      "numero_vente": "V202504220003",
+      "numero_ticket": "T2025042214009012",
+      "session_caisse": 1,
+      "caissier": 1,
+      "client": null,
+      "carte_fidelite": null,
+      "montant_articles": "550.00",
+      "montant_remise": "0.00",
+      "montant_ht": "550.00",
+      "montant_tva": "0.00",
+      "montant_ttc": "550.00",
+      "montant_paye": "550.00",
+      "monnaie_rendue": "0.00",
+      "coupons_utilises": [],
+      "points_fidelite_gagnes": 5,
+      "points_fidelite_utilises": 0,
+      "statut": "annulee",
+      "notes": "Annulation client — changement d'avis",
+      "date_vente": "2025-04-22T14:00:00Z",
+      "date_modification": "2025-04-22T14:05:00Z"
+    }
+  },
+  {
+    "model": "ventes.lignevente",
+    "pk": 1,
+    "fields": {
+      "vente": 1,
+      "produit": 1,
+      "variante": null,
+      "quantite": 3,
+      "prix_unitaire": "120.00",
+      "taux_tva": "10.00",
+      "remise_pourcentage": "0.00",
+      "montant_remise": "0.00",
+      "montant_ht": "360.00",
+      "montant_tva": "36.00",
+      "montant_total": "396.00"
+    }
+  },
+  {
+    "model": "ventes.lignevente",
+    "pk": 2,
+    "fields": {
+      "vente": 1,
+      "produit": 3,
+      "variante": null,
+      "quantite": 1,
+      "prix_unitaire": "550.00",
+      "taux_tva": "0.00",
+      "remise_pourcentage": "0.00",
+      "montant_remise": "0.00",
+      "montant_ht": "550.00",
+      "montant_tva": "0.00",
+      "montant_total": "550.00"
+    }
+  },
+  {
+    "model": "ventes.lignevente",
+    "pk": 3,
+    "fields": {
+      "vente": 2,
+      "produit": 2,
+      "variante": null,
+      "quantite": 2,
+      "prix_unitaire": "490.00",
+      "taux_tva": "10.00",
+      "remise_pourcentage": "5.00",
+      "montant_remise": "49.00",
+      "montant_ht": "931.00",
+      "montant_tva": "93.10",
+      "montant_total": "1024.10"
+    }
+  },
+  {
+    "model": "ventes.lignevente",
+    "pk": 4,
+    "fields": {
+      "vente": 2,
+      "produit": 1,
+      "variante": null,
+      "quantite": 5,
+      "prix_unitaire": "120.00",
+      "taux_tva": "10.00",
+      "remise_pourcentage": "5.00",
+      "montant_remise": "30.00",
+      "montant_ht": "570.00",
+      "montant_tva": "57.00",
+      "montant_total": "627.00"
+    }
+  },
+  {
+    "model": "ventes.lignevente",
+    "pk": 5,
+    "fields": {
+      "vente": 3,
+      "produit": 3,
+      "variante": null,
+      "quantite": 1,
+      "prix_unitaire": "550.00",
+      "taux_tva": "0.00",
+      "remise_pourcentage": "0.00",
+      "montant_remise": "0.00",
+      "montant_ht": "550.00",
+      "montant_tva": "0.00",
+      "montant_total": "550.00"
+    }
+  },
+  {
+    "model": "ventes.retourvente",
+    "pk": 1,
+    "fields": {
+      "vente": 1,
+      "numero_retour": "RET2025040001",
+      "motif": "defectueux",
+      "description": "Bouteille de Coca-Cola ouverte et rendue — capuchon endommagé à la livraison.",
+      "montant_retour": "132.00",
+      "statut": "accepte",
+      "traite_par": 1,
+      "date_retour": "2025-04-22T11:00:00Z",
+      "date_traitement": "2025-04-22T11:30:00Z"
+    }
+  },
+  {
+    "model": "ventes.ligneretourvente",
+    "pk": 1,
+    "fields": {
+      "retour": 1,
+      "ligne_vente": 1,
+      "quantite_retournee": 1,
+      "montant_unitaire": "132.00",
+      "montant_total": "132.00",
+      "remis_en_stock": false
+    }
+  },
+  {
+    "model": "ventes.recuvente",
+    "pk": 1,
+    "fields": {
+      "vente": 1,
+      "numero_recu": "REC-V202504220001",
+      "contenu_html": "<html><body><h2>Reçu #REC-V202504220001</h2><p>Coca-Cola 1.5L x3 = 396.00 HTG</p><p>Riz Blanc 5kg x1 = 550.00 HTG</p><hr/><p><strong>Total TTC : 951.50 HTG</strong></p><p>Payé : 1000.00 HTG | Monnaie : 48.50 HTG</p></body></html>",
+      "contenu_pdf": null,
+      "imprime": true,
+      "envoye_email": false,
+      "date_creation": "2025-04-22T09:16:00Z"
+    }
+  },
+  {
+    "model": "ventes.recuvente",
+    "pk": 2,
+    "fields": {
+      "vente": 2,
+      "numero_recu": "REC-V202504220002",
+      "contenu_html": "<html><body><h2>Reçu #REC-V202504220002</h2><p>Nescafé Gold 200g x2 = 1024.10 HTG</p><p>Coca-Cola 1.5L x5 = 627.00 HTG</p><hr/><p><strong>Total TTC : 1724.25 HTG</strong></p><p>Payé : 2000.00 HTG | Monnaie : 275.75 HTG</p></body></html>",
+      "contenu_pdf": null,
+      "imprime": true,
+      "envoye_email": false,
+      "date_creation": "2025-04-22T10:31:00Z"
+    }
+  }
+]

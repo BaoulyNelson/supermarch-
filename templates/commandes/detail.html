@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ commande.numero_commande }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+  <!-- En-tête -->
+  <div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <a href="{% url 'commandes:liste' %}" class="text-muted text-decoration-none small">
+        <i class="fas fa-arrow-left me-1"></i> Retour aux commandes
+      </a>
+      <h1 class="h3 mt-1 mb-0">{{ commande.numero_commande }}</h1>
+      <div class="mt-1">
+        {% include 'commandes/_badge_statut.html' with statut=commande.statut %}
+        <span class="text-muted ms-2 small">Créée le {{ commande.date_creation|date:"d/m/Y à H:i" }}</span>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      {% if perms.commandes.change_commande and commande.statut not in 'livree,annulee' %}
+      <a href="{% url 'commandes:changer_statut' commande.pk %}" class="btn btn-outline-primary btn-sm">
+        <i class="fas fa-exchange-alt me-1"></i> Changer statut
+      </a>
+      {% endif %}
+      {% if commande.statut not in 'livree,annulee' %}
+      <a href="{% url 'commandes:annuler' commande.pk %}" class="btn btn-outline-danger btn-sm">
+        <i class="fas fa-times me-1"></i> Annuler
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- Colonne gauche -->
+    <div class="col-lg-8">
+
+      <!-- Lignes de commande -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">
+          <i class="fas fa-list me-2 text-primary"></i> Articles commandés
+        </div>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Produit</th>
+                <th class="text-center">Qté</th>
+                <th class="text-end">Prix unit.</th>
+                <th class="text-center">Remise</th>
+                <th class="text-end">Total HT</th>
+                <th class="text-center">Préparé</th>
+                <th class="text-center">Livré</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ligne in commande.lignes.all %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ ligne.produit.nom }}</div>
+                  {% if ligne.variante %}
+                  <small class="text-muted">{{ ligne.variante.valeur }}</small>
+                  {% endif %}
+                </td>
+                <td class="text-center">{{ ligne.quantite }}</td>
+                <td class="text-end">{{ ligne.prix_unitaire|floatformat:2 }}</td>
+                <td class="text-center">
+                  {% if ligne.remise_pourcentage %}
+                  <span class="badge bg-warning text-dark">-{{ ligne.remise_pourcentage }}%</span>
+                  {% else %}—{% endif %}
+                </td>
+                <td class="text-end fw-semibold">{{ ligne.montant_ht|floatformat:2 }}</td>
+                <td class="text-center">
+                  <span class="{% if ligne.quantite_preparee == ligne.quantite %}text-success{% else %}text-muted{% endif %}">
+                    {{ ligne.quantite_preparee }}/{{ ligne.quantite }}
+                  </span>
+                </td>
+                <td class="text-center">
+                  <span class="{% if ligne.quantite_livree == ligne.quantite %}text-success{% else %}text-muted{% endif %}">
+                    {{ ligne.quantite_livree }}/{{ ligne.quantite }}
+                  </span>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <!-- Totaux -->
+        <div class="card-footer bg-white">
+          <div class="row justify-content-end">
+            <div class="col-md-4">
+              <table class="table table-sm mb-0">
+                <tr>
+                  <td class="text-muted">Sous-total articles</td>
+                  <td class="text-end">{{ commande.montant_articles|floatformat:2 }} HTG</td>
+                </tr>
+                {% if commande.montant_remise %}
+                <tr class="text-success">
+                  <td>Remises</td>
+                  <td class="text-end">-{{ commande.montant_remise|floatformat:2 }} HTG</td>
+                </tr>
+                {% endif %}
+                <tr>
+                  <td class="text-muted">TVA</td>
+                  <td class="text-end">{{ commande.montant_tva|floatformat:2 }} HTG</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">Frais de livraison</td>
+                  <td class="text-end">{{ commande.frais_livraison|floatformat:2 }} HTG</td>
+                </tr>
+                <tr class="fw-bold border-top">
+                  <td>Total TTC</td>
+                  <td class="text-end text-primary fs-5">{{ commande.montant_total_ttc|floatformat:2 }} HTG</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Historique suivi -->
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-semibold">
+          <i class="fas fa-history me-2 text-primary"></i> Historique
+        </div>
+        <div class="card-body">
+          {% if suivis %}
+          <div class="timeline">
+            {% for suivi in suivis %}
+            <div class="d-flex gap-3 mb-3">
+              <div class="flex-shrink-0 mt-1">
+                <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center"
+                     style="width:32px;height:32px">
+                  <i class="fas fa-circle-dot text-white" style="font-size:.6rem"></i>
+                </div>
+              </div>
+              <div>
+                <div class="fw-semibold">
+                  {% include 'commandes/_badge_statut.html' with statut=suivi.statut %}
+                </div>
+                {% if suivi.commentaire %}
+                <div class="text-muted small mt-1">{{ suivi.commentaire }}</div>
+                {% endif %}
+                <div class="text-muted small">
+                  {{ suivi.date_changement|date:"d/m/Y à H:i" }}
+                  {% if suivi.utilisateur %} · {{ suivi.utilisateur.get_full_name|default:suivi.utilisateur.username }}{% endif %}
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="text-muted mb-0">Aucun suivi enregistré.</p>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Colonne droite -->
+    <div class="col-lg-4">
+
+      <!-- Infos client -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">
+          <i class="fas fa-user me-2 text-primary"></i> Client
+        </div>
+        <div class="card-body">
+          <div class="fw-semibold">{{ commande.client.nom_complet }}</div>
+          <div class="text-muted small mt-1">{{ commande.client.email }}</div>
+          <div class="text-muted small">{{ commande.client.telephone }}</div>
+        </div>
+      </div>
+
+      <!-- Livraison -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">
+          <i class="fas fa-truck me-2 text-primary"></i> Livraison
+        </div>
+        <div class="card-body">
+          <div class="mb-2">
+            <div class="text-muted small">Mode</div>
+            <div>{{ commande.get_mode_livraison_display }}</div>
+          </div>
+          <div class="mb-2">
+            <div class="text-muted small">Adresse de livraison</div>
+            <div>{{ commande.adresse_livraison }}</div>
+          </div>
+          {% if commande.date_livraison_souhaitee %}
+          <div class="mb-2">
+            <div class="text-muted small">Date souhaitée</div>
+            <div>{{ commande.date_livraison_souhaitee|date:"d/m/Y" }}</div>
+          </div>
+          {% endif %}
+          {% if commande.date_livraison_reelle %}
+          <div>
+            <div class="text-muted small">Livrée le</div>
+            <div class="text-success fw-semibold">{{ commande.date_livraison_reelle|date:"d/m/Y à H:i" }}</div>
+          </div>
+          {% endif %}
+          {% if commande.instructions_livraison %}
+          <div class="mt-2 p-2 bg-light rounded small">
+            <i class="fas fa-info-circle me-1 text-muted"></i>{{ commande.instructions_livraison }}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Dates clés -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">
+          <i class="fas fa-calendar me-2 text-primary"></i> Dates
+        </div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between small">
+            <span class="text-muted">Créée</span>
+            <span>{{ commande.date_creation|date:"d/m/Y H:i" }}</span>
+          </li>
+          {% if commande.date_validation %}
+          <li class="list-group-item d-flex justify-content-between small">
+            <span class="text-muted">Validée</span>
+            <span>{{ commande.date_validation|date:"d/m/Y H:i" }}</span>
+          </li>
+          {% endif %}
+          {% if commande.date_paiement %}
+          <li class="list-group-item d-flex justify-content-between small">
+            <span class="text-muted">Payée</span>
+            <span class="text-success">{{ commande.date_paiement|date:"d/m/Y H:i" }}</span>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+
+      <!-- Notes internes -->
+      {% if commande.notes_internes or perms.commandes.change_commande %}
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-semibold">
+          <i class="fas fa-sticky-note me-2 text-primary"></i> Notes internes
+        </div>
+        <div class="card-body">
+          {% if commande.notes_internes %}
+          <p class="mb-0 small">{{ commande.notes_internes }}</p>
+          {% else %}
+          <p class="text-muted small mb-0">Aucune note.</p>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,448 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ action }} – {{ stock.produit.nom }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── Variables ── */
+  :root {
+    --entree-color:  #198754;
+    --sortie-color:  #dc3545;
+    --neutral-color: #0d6efd;
+    --card-radius:   .875rem;
+    --shadow-card:   0 2px 16px rgba(0,0,0,.08);
+  }
+
+  /* ── Layout ── */
+  .page-header        { padding: 1.5rem 0 1rem; border-bottom: 1px solid #e9ecef; margin-bottom: 1.75rem; }
+  .page-header h2     { font-size: 1.5rem; font-weight: 700; }
+  .breadcrumb         { font-size: .8125rem; }
+
+  /* ── Stock banner ── */
+  .stock-banner {
+    border-radius: var(--card-radius);
+    box-shadow: var(--shadow-card);
+    border-left: 5px solid var(--neutral-color) !important;
+    background: #f8f9fa;
+  }
+  .stock-banner.entree { border-left-color: var(--entree-color) !important; }
+  .stock-banner.sortie { border-left-color: var(--sortie-color) !important; }
+
+  .stat-pill {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 2rem;
+    padding: .35rem 1rem;
+    font-size: .85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+  }
+  .stat-pill .label { color: #6c757d; font-weight: 500; }
+  .stat-pill .value { font-weight: 700; color: #212529; }
+  .stat-pill.alerte .value { color: var(--sortie-color); }
+
+  /* ── Form card ── */
+  .form-card {
+    border: none;
+    border-radius: var(--card-radius);
+    box-shadow: var(--shadow-card);
+  }
+  .form-card .card-header {
+    background: #fff;
+    border-bottom: 1px solid #e9ecef;
+    border-radius: var(--card-radius) var(--card-radius) 0 0;
+    padding: 1.25rem 1.5rem;
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  .form-card .card-body { padding: 1.5rem; }
+
+  /* ── Form controls ── */
+  .form-label { font-weight: 600; font-size: .875rem; margin-bottom: .375rem; }
+  .form-control, .form-select {
+    border-radius: .5rem;
+    border-color: #ced4da;
+    padding: .5rem .875rem;
+    font-size: .9375rem;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .form-control:focus, .form-select:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 3px rgba(13,110,253,.15);
+  }
+  textarea.form-control { resize: vertical; min-height: 90px; }
+  .required-star { color: #dc3545; }
+
+  /* ── Quantity highlight ── */
+  #id_quantite {
+    font-size: 1.25rem;
+    font-weight: 700;
+    max-width: 14rem;
+    text-align: center;
+    letter-spacing: .025em;
+  }
+
+  /* ── Buttons ── */
+  .btn-submit {
+    min-width: 160px;
+    padding: .625rem 1.5rem;
+    font-weight: 600;
+    border-radius: .5rem;
+    font-size: .9375rem;
+  }
+
+  /* ── Sidebar / help card ── */
+  .help-card {
+    border: none;
+    border-radius: var(--card-radius);
+    box-shadow: var(--shadow-card);
+    position: sticky;
+    top: 1.5rem;
+  }
+  .help-card .card-header {
+    background: #fff;
+    border-bottom: 1px solid #e9ecef;
+    border-radius: var(--card-radius) var(--card-radius) 0 0;
+    padding: 1rem 1.25rem;
+    font-weight: 600;
+    font-size: .9rem;
+  }
+  .help-item {
+    display: flex;
+    gap: .75rem;
+    align-items: flex-start;
+    padding: .6rem 0;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: .83rem;
+  }
+  .help-item:last-child { border-bottom: none; }
+  .help-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: .7rem;
+  }
+
+  /* ── Error display ── */
+  .field-error { font-size: .8125rem; color: #dc3545; margin-top: .25rem; }
+  .is-invalid   { border-color: #dc3545 !important; }
+
+  /* ── Transition for conditional field ── */
+  #wrap_reference_document { transition: opacity .2s; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-xl py-3">
+
+  {# ── Page header ── #}
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h2 class="mb-1">
+        {% if 'Entrée' in action %}
+          <i class="fas fa-arrow-circle-down text-success me-2"></i>
+        {% elif 'Sortie' in action %}
+          <i class="fas fa-arrow-circle-up text-danger me-2"></i>
+        {% else %}
+          <i class="fas fa-exchange-alt text-primary me-2"></i>
+        {% endif %}
+        {{ action }}
+      </h2>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+          <li class="breadcrumb-item"><a href="{% url 'stocks:liste_stocks' %}">Stocks</a></li>
+          <li class="breadcrumb-item">
+            <a href="{% url 'stocks:detail' stock.pk %}">{{ stock.produit.nom }}</a>
+          </li>
+          <li class="breadcrumb-item active">{{ action }}</li>
+        </ol>
+      </nav>
+    </div>
+    <a href="{% url 'stocks:detail' stock.pk %}" class="btn btn-outline-secondary">
+      <i class="fas fa-arrow-left me-1"></i> Retour au stock
+    </a>
+  </div>
+
+
+
+  <div class="row g-4">
+
+    {# ══════════════ LEFT COL – banner + form ══════════════ #}
+    <div class="col-xl-8">
+
+      {# ── Stock info banner ── #}
+      <div class="card stock-banner mb-4
+          {% if 'Entrée' in action %}entree{% elif 'Sortie' in action %}sortie{% endif %}">
+        <div class="card-body py-3">
+          <div class="d-flex flex-wrap gap-3 align-items-center">
+
+            <div class="me-auto">
+              <div class="fw-bold fs-6">{{ stock.produit.nom }}</div>
+              {% if stock.variante %}
+                <small class="text-muted">Variante : {{ stock.variante.valeur }}</small>
+              {% endif %}
+            </div>
+
+            <span class="stat-pill">
+              <span class="label"><i class="fas fa-warehouse fa-xs"></i> Entrepôt</span>
+              <span class="value">{{ stock.entrepot.nom }}</span>
+            </span>
+
+            {% if stock.rayon %}
+            <span class="stat-pill">
+              <span class="label"><i class="fas fa-th-large fa-xs"></i> Rayon</span>
+              <span class="value">{{ stock.rayon.nom }}</span>
+            </span>
+            {% endif %}
+
+            <span class="stat-pill {% if stock.en_alerte %}alerte{% endif %}">
+              <span class="label"><i class="fas fa-boxes fa-xs"></i> Disponible</span>
+              <span class="value">
+                {{ stock.quantite_disponible }}
+                {% if stock.en_alerte %}
+                  <i class="fas fa-exclamation-triangle ms-1" title="Stock en alerte"></i>
+                {% endif %}
+              </span>
+            </span>
+
+            {% if stock.emplacement %}
+            <span class="stat-pill">
+              <span class="label"><i class="fas fa-map-marker-alt fa-xs"></i> Emplacement</span>
+              <span class="value">{{ stock.emplacement }}</span>
+            </span>
+            {% endif %}
+
+          </div>
+        </div>
+      </div>
+
+      {# ── Main form card ── #}
+      <div class="card form-card">
+        <div class="card-header">
+          <i class="fas fa-pen me-2 text-muted"></i>Détails du mouvement
+        </div>
+        <div class="card-body">
+
+          <form method="post" id="mouvementForm" novalidate>
+            {% csrf_token %}
+
+            {# Global form errors #}
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger py-2 mb-4">
+              {% for error in form.non_field_errors %}
+                <div><i class="fas fa-times-circle me-1"></i>{{ error }}</div>
+              {% endfor %}
+            </div>
+            {% endif %}
+
+            {# ── Quantité ── #}
+            <div class="mb-4">
+              <label for="{{ form.quantite.id_for_label }}" class="form-label">
+                Quantité <span class="required-star">*</span>
+              </label>
+              {{ form.quantite }}
+              {% if form.quantite.errors %}
+                <div class="field-error">
+                  <i class="fas fa-exclamation-circle"></i>
+                  {% for e in form.quantite.errors %}{{ e }}{% endfor %}
+                </div>
+              {% endif %}
+              {% if 'Sortie' in action %}
+                <div class="form-text text-warning">
+                  <i class="fas fa-info-circle me-1"></i>
+                  Maximum disponible : <strong>{{ stock.quantite_disponible }}</strong>
+                </div>
+              {% endif %}
+            </div>
+
+            {# ── Motif ── #}
+            <div class="mb-4">
+              <label for="{{ form.motif.id_for_label }}" class="form-label">
+                Motif <span class="required-star">*</span>
+              </label>
+              {{ form.motif }}
+              {% if form.motif.errors %}
+                <div class="field-error">
+                  <i class="fas fa-exclamation-circle"></i>
+                  {% for e in form.motif.errors %}{{ e }}{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+
+            {# ── Référence document ── #}
+            <div class="mb-4" id="wrap_reference_document">
+              <label for="{{ form.reference_document.id_for_label }}" class="form-label">
+                Référence document
+                <span class="text-muted fw-normal">(optionnel)</span>
+              </label>
+              {{ form.reference_document }}
+              <div class="form-text">Ex. : N° bon de livraison, facture, bon de commande…</div>
+              {% if form.reference_document.errors %}
+                <div class="field-error">
+                  <i class="fas fa-exclamation-circle"></i>
+                  {% for e in form.reference_document.errors %}{{ e }}{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+
+            {# ── Actions ── #}
+            <div class="d-flex flex-wrap gap-2 pt-2 border-top mt-4">
+              <button type="submit" class="btn
+                {% if 'Entrée' in action %}btn-success{% elif 'Sortie' in action %}btn-danger{% else %}btn-primary{% endif %}
+                btn-submit">
+                <i class="fas fa-save me-2"></i>Enregistrer
+              </button>
+              <a href="{% url 'stocks:detail' stock.pk %}" class="btn btn-outline-secondary btn-submit">
+                <i class="fas fa-times me-2"></i>Annuler
+              </a>
+            </div>
+
+          </form>
+        </div>{# /card-body #}
+      </div>{# /form-card #}
+    </div>{# /col-xl-8 #}
+
+    {# ══════════════ RIGHT COL – aide ══════════════ #}
+    <div class="col-xl-4">
+      <div class="card help-card">
+        <div class="card-header">
+          <i class="fas fa-circle-info me-2 text-primary"></i>Aide
+        </div>
+        <div class="card-body px-1125 py-2">
+
+          {% if 'Entrée' in action %}
+          <div class="px-3 py-2 mb-2 rounded" style="background:#d1e7dd; font-size:.85rem;">
+            <strong class="text-success"><i class="fas fa-arrow-circle-down me-1"></i>Entrée de stock</strong><br>
+            Augmente la quantité disponible. Utilisez ce mouvement lors de la réception de marchandises ou d'un retour fournisseur.
+          </div>
+          {% elif 'Sortie' in action %}
+          <div class="px-3 py-2 mb-2 rounded" style="background:#f8d7da; font-size:.85rem;">
+            <strong class="text-danger"><i class="fas fa-arrow-circle-up me-1"></i>Sortie de stock</strong><br>
+            Diminue la quantité disponible. Assurez-vous que la quantité ne dépasse pas le stock disponible.
+          </div>
+          {% endif %}
+
+          <div class="px-3 pt-2">
+            <p class="fw-semibold text-muted mb-2" style="font-size:.8rem; letter-spacing:.04em; text-transform:uppercase;">
+              Tous les types de mouvements
+            </p>
+
+            {% for item in help_items|default:"" %}{% empty %}
+            <div class="help-item">
+              <span class="help-icon" style="background:#d1e7dd; color:#198754;"><i class="fas fa-arrow-down fa-xs"></i></span>
+              <div><strong>Entrée</strong> — Réception de marchandises</div>
+            </div>
+            <div class="help-item">
+              <span class="help-icon" style="background:#f8d7da; color:#dc3545;"><i class="fas fa-arrow-up fa-xs"></i></span>
+              <div><strong>Sortie</strong> — Vente ou utilisation interne</div>
+            </div>
+            <div class="help-item">
+              <span class="help-icon" style="background:#fff3cd; color:#856404;"><i class="fas fa-sliders fa-xs"></i></span>
+              <div><strong>Ajustement</strong> — Correction après inventaire</div>
+            </div>
+            <div class="help-item">
+              <span class="help-icon" style="background:#cff4fc; color:#055160;"><i class="fas fa-right-left fa-xs"></i></span>
+              <div><strong>Transfert</strong> — Déplacement entre entrepôts</div>
+            </div>
+            <div class="help-item">
+              <span class="help-icon" style="background:#e2e3e5; color:#41464b;"><i class="fas fa-undo fa-xs"></i></span>
+              <div><strong>Retour</strong> — Retour client ou fournisseur</div>
+            </div>
+            <div class="help-item">
+              <span class="help-icon" style="background:#f8d7da; color:#dc3545;"><i class="fas fa-triangle-exclamation fa-xs"></i></span>
+              <div><strong>Perte / Vol / Péremption</strong> — Marchandises inutilisables</div>
+            </div>
+            {% endfor %}
+          </div>
+
+        </div>
+      </div>
+
+      {# ── Résumé rapide ── #}
+      <div class="card form-card mt-3">
+        <div class="card-header">
+          <i class="fas fa-chart-pie me-2 text-muted"></i>Résumé du stock
+        </div>
+        <div class="card-body py-3">
+          <table class="table table-sm table-borderless mb-0" style="font-size:.875rem;">
+            <tr>
+              <td class="text-muted">Disponible</td>
+              <td class="text-end fw-bold">{{ stock.quantite_disponible }}</td>
+            </tr>
+            <tr>
+              <td class="text-muted">Réservé</td>
+              <td class="text-end fw-bold">{{ stock.quantite_reservee }}</td>
+            </tr>
+            <tr>
+              <td class="text-muted">Seuil d'alerte</td>
+              <td class="text-end fw-bold {% if stock.en_alerte %}text-warning{% endif %}">
+                {{ stock.quantite_minimale }}
+              </td>
+            </tr>
+            <tr>
+              <td class="text-muted">Valeur estimée</td>
+              <td class="text-end fw-bold text-primary">{{ valeur_stock|floatformat:2 }} HTG</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+
+    </div>{# /col-xl-4 #}
+  </div>{# /row #}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  'use strict';
+
+  // ── Auto-add Bootstrap form-control class to Django form widgets ──
+  document.querySelectorAll(
+    '#mouvementForm input:not([type=hidden]):not([type=submit]), ' +
+    '#mouvementForm textarea, ' +
+    '#mouvementForm select'
+  ).forEach(function (el) {
+    el.classList.add(el.tagName === 'SELECT' ? 'form-select' : 'form-control');
+
+    // Mark invalid fields that have a sibling .field-error
+    if (el.closest('.mb-4')?.querySelector('.field-error')) {
+      el.classList.add('is-invalid');
+    }
+  });
+
+  // ── Live quantity guard for Sortie ──
+  const actionContext = '{{ action|escapejs }}';
+  const maxQty        = {{ stock.quantite_disponible }};
+  const qtyInput      = document.getElementById('id_quantite');
+
+  if (qtyInput && actionContext.includes('Sortie')) {
+    qtyInput.setAttribute('max', maxQty);
+    qtyInput.addEventListener('input', function () {
+      const val = parseInt(this.value, 10);
+      if (val > maxQty) {
+        this.classList.add('is-invalid');
+      } else {
+        this.classList.remove('is-invalid');
+      }
+    });
+  }
+
+  // ── Client-side validation before submit ──
+  document.getElementById('mouvementForm').addEventListener('submit', function (e) {
+    const qty = parseInt(qtyInput?.value, 10);
+    if (actionContext.includes('Sortie') && qty > maxQty) {
+      e.preventDefault();
+      qtyInput.classList.add('is-invalid');
+      qtyInput.focus();
+    }
+  });
+})();
+</script>
+{% endblock %}

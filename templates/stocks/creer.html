@@ -1,0 +1,167 @@
+<!-- templates/stocks/creer_stock.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Créer un Stock{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-plus-circle"></i> Créer un Nouveau Stock</h1>
+        <a href="{% url 'stocks:liste_stocks' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Retour
+        </a>
+    </div>
+
+
+
+    <div class="card">
+        <div class="card-body">
+            <form method="post" id="formStock">
+                {% csrf_token %}
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="produit">Produit <span class="text-danger">*</span></label>
+                            <select name="produit" id="produit" class="form-control" required>
+                                <option value="">Sélectionner un produit</option>
+                                {% for produit in produits %}
+                                <option value="{{ produit.id }}">{{ produit.nom }} ({{ produit.reference }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="variante">Variante</label>
+                            <select name="variante" id="variante" class="form-control">
+                                <option value="">Aucune variante</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="entrepot">Entrepôt <span class="text-danger">*</span></label>
+                            <select name="entrepot" id="entrepot" class="form-control" required>
+                                <option value="">Sélectionner un entrepôt</option>
+                                {% for entrepot in entrepots %}
+                                <option value="{{ entrepot.id }}">{{ entrepot.nom }} ({{ entrepot.code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="rayon">Rayon</label>
+                            <select name="rayon" id="rayon" class="form-control">
+                                <option value="">Sélectionner un rayon</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="quantite_disponible">Quantité Initiale <span class="text-danger">*</span></label>
+                            <input type="number" name="quantite_disponible" id="quantite_disponible" 
+                                   class="form-control" min="0" value="0" required>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="quantite_minimale">Quantité Minimale</label>
+                            <input type="number" name="quantite_minimale" id="quantite_minimale" 
+                                   class="form-control" min="0" value="10">
+                            <small class="form-text text-muted">Seuil d'alerte</small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="quantite_maximale">Quantité Maximale</label>
+                            <input type="number" name="quantite_maximale" id="quantite_maximale" 
+                                   class="form-control" min="0" value="1000">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="emplacement">Emplacement</label>
+                    <input type="text" name="emplacement" id="emplacement" class="form-control" 
+                           placeholder="Ex: Allée 3, Étagère B">
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-save"></i> Créer le stock
+                    </button>
+                    <a href="{% url 'stocks:liste_stocks' %}" class="btn btn-secondary">
+                        Annuler
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Charger les variantes quand on sélectionne un produit
+    document.getElementById('produit').addEventListener('change', function() {
+        const produitId = this.value;
+        const varianteSelect = document.getElementById('variante');
+        
+        varianteSelect.innerHTML = '<option value="">Chargement...</option>';
+        
+        if (produitId) {
+            fetch(`{% url 'stocks:get_variantes_ajax' %}?produit_id=${produitId}`)
+                .then(response => response.json())
+                .then(data => {
+                    varianteSelect.innerHTML = '<option value="">Aucune variante</option>';
+                    data.forEach(variante => {
+                        const option = document.createElement('option');
+                        option.value = variante.id;
+                        option.textContent = variante.valeur;
+                        varianteSelect.appendChild(option);
+                    });
+                });
+        } else {
+            varianteSelect.innerHTML = '<option value="">Aucune variante</option>';
+        }
+    });
+
+    // Charger les rayons quand on sélectionne un entrepôt
+    document.getElementById('entrepot').addEventListener('change', function() {
+        const entrepotId = this.value;
+        const rayonSelect = document.getElementById('rayon');
+        
+        rayonSelect.innerHTML = '<option value="">Chargement...</option>';
+        
+        if (entrepotId) {
+            fetch(`{% url 'stocks:get_rayons_ajax' %}?entrepot_id=${entrepotId}`)
+                .then(response => response.json())
+                .then(data => {
+                    rayonSelect.innerHTML = '<option value="">Sélectionner un rayon</option>';
+                    data.forEach(rayon => {
+                        const option = document.createElement('option');
+                        option.value = rayon.id;
+                        option.textContent = `${rayon.nom} (${rayon.code})`;
+                        rayonSelect.appendChild(option);
+                    });
+                });
+        } else {
+            rayonSelect.innerHTML = '<option value="">Sélectionner un rayon</option>';
+        }
+    });
+});
+</script>
+{% endblock %}
+

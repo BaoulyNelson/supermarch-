@@ -1,0 +1,233 @@
+
+<!-- ========================================================= -->
+<!-- Template: inventaire/ajustement_detail.html -->
+<!-- ========================================================= -->
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Ajustement {{ ajustement.numero_ajustement }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'inventaire:ajustements' %}">Ajustements</a></li>
+            <li class="breadcrumb-item active">{{ ajustement.numero_ajustement }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            
+            <!-- En-tête -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h3 class="fw-bold mb-2">
+                                <i class="bi bi-arrow-left-right text-primary me-2"></i>
+                                {{ ajustement.numero_ajustement }}
+                            </h3>
+                            <p class="text-muted mb-0">
+                                <i class="bi bi-calendar me-1"></i>
+                                {{ ajustement.date_ajustement|date:"d/m/Y à H:i" }}
+                            </p>
+                        </div>
+                        <div>
+                            {% if ajustement.quantite_ajustement > 0 %}
+                            <span class="badge bg-success px-3 py-2">
+                                <i class="bi bi-arrow-up me-1"></i>
+                                Augmentation
+                            </span>
+                            {% else %}
+                            <span class="badge bg-danger px-3 py-2">
+                                <i class="bi bi-arrow-down me-1"></i>
+                                Diminution
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Produit concerné -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="fw-semibold mb-3">
+                        <i class="bi bi-box me-2 text-primary"></i>
+                        Produit concerné
+                    </h5>
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h5 class="fw-bold mb-1">{{ ajustement.stock.produit.nom }}</h5>
+                            <div class="text-muted">
+                                <span class="me-3">
+                                    <i class="bi bi-upc me-1"></i>
+                                    Réf: {{ ajustement.stock.produit.reference }}
+                                </span>
+                                <span>
+                                    <i class="bi bi-building me-1"></i>
+                                    {{ ajustement.stock.entrepot.nom }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <div class="text-muted small">Prix unitaire</div>
+                            <div class="h5 mb-0 fw-bold">{{ ajustement.stock.produit.prix_achat }} HTG</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Détails de l'ajustement -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="fw-semibold mb-4">
+                        <i class="bi bi-calculator me-2 text-primary"></i>
+                        Détails de l'ajustement
+                    </h5>
+                    
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <div class="text-center p-4 bg-light rounded">
+                                <div class="text-muted mb-2">Quantité avant</div>
+                                <div class="display-5 fw-bold text-secondary">
+                                    {{ ajustement.quantite_avant }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center p-4 {% if ajustement.quantite_ajustement > 0 %}bg-success{% else %}bg-danger{% endif %} bg-opacity-10 rounded">
+                                <div class="text-muted mb-2">Ajustement</div>
+                                <div class="display-5 fw-bold {% if ajustement.quantite_ajustement > 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {{ ajustement.quantite_ajustement|stringformat:"+d" }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center p-4 bg-primary bg-opacity-10 rounded">
+                                <div class="text-muted mb-2">Quantité après</div>
+                                <div class="display-5 fw-bold text-primary">
+                                    {{ ajustement.quantite_apres }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info mt-4 mb-0">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <strong>Valeur de l'ajustement</strong>
+                            </div>
+                            <div class="col-md-6 text-md-end">
+                                <span class="h4 mb-0 fw-bold">{{ ajustement.valeur_ajustement|floatformat:2 }} HTG</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Motif et description -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="fw-semibold mb-3">
+                        <i class="bi bi-info-circle me-2 text-primary"></i>
+                        Motif et description
+                    </h5>
+                    
+                    <div class="mb-3">
+                        <label class="text-muted small mb-1">Motif</label>
+                        <div>
+                            <span class="badge bg-primary px-3 py-2">
+                                {{ ajustement.get_motif_display }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-muted small mb-1">Description</label>
+                        <p class="mb-0">{{ ajustement.description }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Informations complémentaires -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="fw-semibold mb-3">
+                        <i class="bi bi-people me-2 text-primary"></i>
+                        Informations complémentaires
+                    </h5>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center p-3 bg-light rounded">
+                                <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-3">
+                                    <i class="bi bi-person text-primary"></i>
+                                </div>
+                                <div>
+                                    <small class="text-muted d-block">Effectué par</small>
+                                    <strong>{{ ajustement.effectue_par.get_full_name|default:ajustement.effectue_par.username }}</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        {% if ajustement.approuve_par %}
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center p-3 bg-success bg-opacity-10 rounded">
+                                <div class="bg-success bg-opacity-10 rounded-circle p-2 me-3">
+                                    <i class="bi bi-shield-check text-success"></i>
+                                </div>
+                                <div>
+                                    <small class="text-muted d-block">Approuvé par</small>
+                                    <strong>{{ ajustement.approuve_par.get_full_name|default:ajustement.approuve_par.username }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% if ajustement.ligne_inventaire %}
+                        <div class="col-12">
+                            <div class="alert alert-info mb-0">
+                                <i class="bi bi-link-45deg me-2"></i>
+                                Cet ajustement est lié à l'inventaire 
+                                <a href="{% url 'inventaire:detail' ajustement.ligne_inventaire.inventaire.pk %}" 
+                                   class="alert-link fw-bold">
+                                    {{ ajustement.ligne_inventaire.inventaire.numero_inventaire }}
+                                </a>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% if ajustement.document_justificatif %}
+                        <div class="col-12">
+                            <label class="text-muted small mb-1">Document justificatif</label>
+                            <div>
+                                <a href="{{ ajustement.document_justificatif.url }}" 
+                                   class="btn btn-sm btn-outline-primary"
+                                   target="_blank">
+                                    <i class="bi bi-file-earmark-pdf me-2"></i>
+                                    Télécharger le document
+                                </a>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bouton retour -->
+            <div class="mt-4">
+                <a href="{% url 'inventaire:ajustements' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-2"></i>
+                    Retour à la liste
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}{{ action }} un client{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-10 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-user"></i> {{ action }} un client</h4>
+            </div>
+            <div class="card-body">
+                {% crispy form %}
+            </div>
+        </div>
+        
+        {% if client %}
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5>Adresses</h5>
+            </div>
+            <div class="card-body">
+                <a href="{% url 'clients:ajouter_adresse' client.pk %}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Ajouter une adresse
+                </a>
+                
+                {% for adresse in client.adresses.all %}
+                <div class="border rounded p-3 mt-3">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <strong>{{ adresse.get_type_adresse_display }}</strong>
+                            {% if adresse.par_defaut %}
+                            <span class="badge bg-primary">Par défaut</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <p class="mb-0 mt-2">
+                        {{ adresse.adresse_ligne1 }}<br>
+                        {% if adresse.adresse_ligne2 %}{{ adresse.adresse_ligne2 }}<br>{% endif %}
+                        {{ adresse.ville }} {{ adresse.code_postal }}
+                    </p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

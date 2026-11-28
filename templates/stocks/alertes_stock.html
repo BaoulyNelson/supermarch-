@@ -1,0 +1,185 @@
+<!-- templates/stocks/alertes_stock.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Alertes de Stock{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-bell"></i> Alertes de Stock</h1>
+        <div>
+            <a href="{% url 'stocks:tableau_bord' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Tableau de bord
+            </a>
+            <a href="{% url 'stocks:liste_stocks' %}" class="btn btn-primary">
+                <i class="fas fa-warehouse"></i> Liste des stocks
+            </a>
+        </div>
+    </div>
+
+
+    <!-- Statistiques des alertes -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card border-left-danger">
+                <div class="card-body">
+                    <h5 class="text-danger">
+                        <i class="fas fa-exclamation-circle"></i> Critiques
+                    </h5>
+                    <h2>{{ alertes|selectattr:"niveau"|selectattr:"eq"|length }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-left-warning">
+                <div class="card-body">
+                    <h5 class="text-warning">
+                        <i class="fas fa-exclamation-triangle"></i> Moyennes
+                    </h5>
+                    <h2>{{ alertes|length }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-left-info">
+                <div class="card-body">
+                    <h5 class="text-info">
+                        <i class="fas fa-info-circle"></i> Faibles
+                    </h5>
+                    <h2>0</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des alertes -->
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="fas fa-list"></i> Alertes Actives</h5>
+        </div>
+        <div class="card-body">
+            {% if alertes %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Niveau</th>
+                                <th>Produit</th>
+                                <th>Variante</th>
+                                <th>Entrepôt</th>
+                                <th>Message</th>
+                                <th>Quantité Dispo.</th>
+                                <th>Quantité Min.</th>
+                                <th>Date Création</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for alerte in alertes %}
+                            <tr class="{% if alerte.niveau == 'critique' %}table-danger{% elif alerte.niveau == 'moyen' %}table-warning{% else %}table-info{% endif %}">
+                                <td>
+                                    {% if alerte.niveau == 'critique' %}
+                                        <span class="badge badge-danger">
+                                            <i class="fas fa-exclamation-circle"></i> Critique
+                                        </span>
+                                    {% elif alerte.niveau == 'moyen' %}
+                                        <span class="badge badge-warning">
+                                            <i class="fas fa-exclamation-triangle"></i> Moyen
+                                        </span>
+                                    {% else %}
+                                        <span class="badge badge-info">
+                                            <i class="fas fa-info-circle"></i> Faible
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ alerte.stock.produit.nom }}</strong><br>
+                                    <small class="text-muted">{{ alerte.stock.produit.reference }}</small>
+                                </td>
+                                <td>{{ alerte.stock.variante.valeur|default:"-" }}</td>
+                                <td>{{ alerte.stock.entrepot.nom }}</td>
+                                <td>{{ alerte.message }}</td>
+                                <td>
+                                    <span class="badge badge-{% if alerte.stock.quantite_disponible == 0 %}danger{% else %}warning{% endif %}">
+                                        {{ alerte.stock.quantite_disponible }}
+                                    </span>
+                                </td>
+                                <td>{{ alerte.stock.quantite_minimale }}</td>
+                                <td>{{ alerte.date_creation|date:"d/m/Y H:i" }}</td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a href="{% url 'stocks:detail_stock' alerte.stock.pk %}" 
+                                           class="btn btn-sm btn-info" title="Voir le stock">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="{% url 'stocks:mouvement_stock' alerte.stock.pk %}" 
+                                           class="btn btn-sm btn-primary" title="Ajouter du stock">
+                                            <i class="fas fa-plus"></i>
+                                        </a>
+                                        <a href="{% url 'stocks:resoudre_alerte' alerte.pk %}" 
+                                           class="btn btn-sm btn-success" title="Résoudre">
+                                            <i class="fas fa-check"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+                    <h4>Aucune alerte active</h4>
+                    <p class="text-muted">Tous les stocks sont à des niveaux acceptables</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Actions rapides -->
+    <div class="card mt-4">
+        <div class="card-header bg-secondary text-white">
+            <h5><i class="fas fa-bolt"></i> Actions Rapides</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <a href="{% url 'stocks:liste_stocks' %}?alerte=oui" class="btn btn-warning btn-block">
+                        <i class="fas fa-filter"></i> Stocks en alerte
+                    </a>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-danger btn-block" onclick="alert('Fonctionnalité à implémenter')">
+                        <i class="fas fa-file-export"></i> Exporter les alertes
+                    </button>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-info btn-block" onclick="alert('Fonctionnalité à implémenter')">
+                        <i class="fas fa-envelope"></i> Envoyer par email
+                    </button>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-success btn-block" onclick="window.print()">
+                        <i class="fas fa-print"></i> Imprimer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.border-left-danger {
+    border-left: 4px solid #dc3545;
+}
+.border-left-warning {
+    border-left: 4px solid #ffc107;
+}
+.border-left-info {
+    border-left: 4px solid #17a2b8;
+}
+</style>
+{% endblock %}
+

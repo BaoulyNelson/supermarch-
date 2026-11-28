@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Nouvelle commande{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <a href="{% url 'commandes:liste' %}" class="text-muted text-decoration-none small">
+        <i class="fas fa-arrow-left me-1"></i> Retour
+      </a>
+      <h1 class="h3 mt-1 mb-0"><i class="fas fa-plus-circle me-2 text-primary"></i>Nouvelle commande</h1>
+    </div>
+  </div>
+
+  <form method="post" id="formCommande">
+    {% csrf_token %}
+
+    <div class="row g-4">
+
+      <!-- Infos principales -->
+      <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+          <div class="card-header bg-white fw-semibold">
+            <i class="fas fa-info-circle me-2 text-primary"></i> Informations générales
+          </div>
+          <div class="card-body">
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Client <span class="text-danger">*</span></label>
+                {{ form.client }}
+                {% if form.client.errors %}
+                <div class="text-danger small mt-1">{{ form.client.errors }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Mode de livraison</label>
+                {{ form.mode_livraison }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Adresse de facturation <span class="text-danger">*</span></label>
+                {{ form.adresse_facturation }}
+                {% if form.adresse_facturation.errors %}
+                <div class="text-danger small mt-1">{{ form.adresse_facturation.errors }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Adresse de livraison <span class="text-danger">*</span></label>
+                {{ form.adresse_livraison }}
+                {% if form.adresse_livraison.errors %}
+                <div class="text-danger small mt-1">{{ form.adresse_livraison.errors }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Date de livraison souhaitée</label>
+                {{ form.date_livraison_souhaitee }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Créneau</label>
+                {{ form.creneau_livraison }}
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold">Instructions de livraison</label>
+                {{ form.instructions_livraison }}
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold">Notes internes</label>
+                {{ form.notes_internes }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Articles -->
+        <div class="card shadow-sm">
+          <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-list me-2 text-primary"></i> Articles</span>
+            <button type="button" id="btn-ajouter-ligne" class="btn btn-sm btn-outline-primary">
+              <i class="fas fa-plus me-1"></i> Ajouter un article
+            </button>
+          </div>
+          <div class="card-body p-0">
+            {{ formset.management_form }}
+            <div id="formset-container">
+              {% for form_ligne in formset %}
+              <div class="ligne-commande border-bottom p-3">
+                <div class="row g-2 align-items-end">
+                  <div class="col-md-4">
+                    <label class="form-label small">Produit</label>
+                    {{ form_ligne.produit }}
+                    {% if form_ligne.produit.errors %}
+                    <div class="text-danger small">{{ form_ligne.produit.errors }}</div>
+                    {% endif %}
+                  </div>
+                  <div class="col-md-2">
+                    <label class="form-label small">Quantité</label>
+                    {{ form_ligne.quantite }}
+                  </div>
+                  <div class="col-md-2">
+                    <label class="form-label small">Prix unit.</label>
+                    {{ form_ligne.prix_unitaire }}
+                  </div>
+                  <div class="col-md-2">
+                    <label class="form-label small">Remise %</label>
+                    {{ form_ligne.remise_pourcentage }}
+                  </div>
+                  <div class="col-md-2">
+                    {% if formset.can_delete %}
+                    <label class="form-label small d-block">&nbsp;</label>
+                    <div class="form-check">
+                      {{ form_ligne.DELETE }}
+                      <label class="form-check-label text-danger small" for="{{ form_ligne.DELETE.id_for_label }}">
+                        <i class="fas fa-trash"></i> Supprimer
+                      </label>
+                    </div>
+                    {% endif %}
+                  </div>
+                  {% for hidden in form_ligne.hidden_fields %}{{ hidden }}{% endfor %}
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            {% if not formset.forms %}
+            <div class="p-4 text-center text-muted" id="placeholder-lignes">
+              <i class="fas fa-box-open fa-2x mb-2 d-block"></i>
+              Ajoutez des articles à la commande
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="col-lg-4">
+        <div class="card shadow-sm sticky-top" style="top: 1rem">
+          <div class="card-header bg-white fw-semibold">
+            <i class="fas fa-calculator me-2 text-primary"></i> Récapitulatif
+          </div>
+          <div class="card-body">
+            <p class="text-muted small">Les totaux seront calculés automatiquement à la création.</p>
+          </div>
+          <div class="card-footer bg-white d-grid gap-2">
+            <button type="submit" class="btn btn-success">
+              <i class="fas fa-save me-1"></i> Créer la commande
+            </button>
+            <a href="{% url 'commandes:liste' %}" class="btn btn-outline-secondary">Annuler</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </form>
+</div>
+
+<script>
+// Duplication de ligne pour le formset
+document.getElementById('btn-ajouter-ligne').addEventListener('click', function() {
+  const container = document.getElementById('formset-container');
+  const totalForms = document.getElementById('id_form-TOTAL_FORMS');
+  const index = parseInt(totalForms.value);
+  
+  // Cloner la première ligne comme template
+  const lignes = container.querySelectorAll('.ligne-commande');
+  const template = lignes.length > 0 ? lignes[0].cloneNode(true) : creerLigneVide(index);
+  
+  if (lignes.length > 0) {
+    // Remplacer les index et vider les valeurs
+    template.innerHTML = template.innerHTML
+      .replace(/form-\d+-/g, `form-${index}-`)
+      .replace(/id_form-\d+-/g, `id_form-${index}-`);
+    template.querySelectorAll('input:not([type=hidden]), select').forEach(el => el.value = '');
+  }
+  
+  container.appendChild(template);
+  totalForms.value = index + 1;
+  document.getElementById('placeholder-lignes')?.remove();
+});
+
+function creerLigneVide(index) {
+  const div = document.createElement('div');
+  div.className = 'ligne-commande border-bottom p-3';
+  div.innerHTML = `
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small">Produit</label>
+        <select name="form-${index}-produit" class="form-select"></select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small">Quantité</label>
+        <input type="number" name="form-${index}-quantite" class="form-control" min="1" value="1">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small">Prix unit.</label>
+        <input type="number" name="form-${index}-prix_unitaire" class="form-control" step="0.01">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small">Remise %</label>
+        <input type="number" name="form-${index}-remise_pourcentage" class="form-control" min="0" max="100" value="0">
+      </div>
+    </div>`;
+  return div;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}Liste des Clients{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-users"></i> Clients</h1>
+    <a href="{% url 'clients:creer' %}" class="btn btn-primary">
+        <i class="fas fa-user-plus"></i> Nouveau client
+    </a>
+</div>
+
+<!-- Statistiques -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="text-muted">Total clients</h6>
+                <h2>{{ stats.total_clients }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="text-muted">Chiffre d'affaires</h6>
+                <h2>{{ stats.total_ca|floatformat:2 }} HTG</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="text-muted">Nouveaux ce mois</h6>
+                <h2>{{ stats.nouveaux_mois }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtres -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-6">
+                <input type="text" name="q" class="form-control" placeholder="Nom, email, téléphone..." value="{{ query }}">
+            </div>
+            <div class="col-md-3">
+                <select name="segment" class="form-select">
+                    <option value="">Tous les segments</option>
+                    {% for segment in segments %}
+                    <option value="{{ segment.id }}">{{ segment.nom }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100">Rechercher</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Liste -->
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>N° Client</th>
+                    <th>Nom</th>
+                    <th>Email</th>
+                    <th>Téléphone</th>
+                    <th>Segment</th>
+                    <th>Total achats</th>
+                    <th>Points</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                <tr>
+                    <td><strong>{{ client.numero_client }}</strong></td>
+                    <td>
+                        <a href="{% url 'clients:detail' client.pk %}">
+                            {{ client.nom_complet }}
+                        </a>
+                    </td>
+                    <td>{{ client.email }}</td>
+                    <td>{{ client.telephone }}</td>
+                    <td>
+                        {% if client.segment %}
+                        <span class="badge" style="background-color: {{ client.segment.couleur }}">
+                            {{ client.segment.nom }}
+                        </span>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td>{{ client.total_achats|floatformat:2 }} HTG</td>
+                    <td>
+                        <span class="badge bg-warning">{{ client.points_fidelite }} pts</span>
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{% url 'clients:detail' client.pk %}" class="btn btn-outline-primary">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'clients:modifier' client.pk %}" class="btn btn-outline-warning">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

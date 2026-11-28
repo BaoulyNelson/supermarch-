@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ action }} – {{ inventaire.numero_inventaire }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .form-card { border:none; border-radius:.875rem; box-shadow:0 2px 12px rgba(0,0,0,.07); }
+  .form-card .card-header { background:#fff; border-bottom:1px solid #e9ecef;
+    border-radius:.875rem .875rem 0 0; padding:1.1rem 1.5rem; font-weight:600; }
+  .form-label { font-weight:600; font-size:.875rem; }
+  .field-error { font-size:.8rem; color:#dc3545; margin-top:.2rem; }
+  .stat-kpi { border-radius:.75rem; padding:1rem; text-align:center; }
+  .stat-kpi .val { font-size:1.5rem; font-weight:800; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-xl py-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2"
+       style="padding-bottom:1rem; border-bottom:1px solid #e9ecef;">
+    <div>
+      <h2 class="fw-bold mb-1">
+        <i class="fas fa-file-alt text-secondary me-2"></i>{{ action }}
+      </h2>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0 small">
+          <li class="breadcrumb-item"><a href="{% url 'inventaire:liste' %}">Inventaires</a></li>
+          <li class="breadcrumb-item">
+            <a href="{% url 'inventaire:detail' inventaire.pk %}">{{ inventaire.numero_inventaire }}</a>
+          </li>
+          <li class="breadcrumb-item active">Rapport</li>
+        </ol>
+      </nav>
+    </div>
+    <a href="{% url 'inventaire:detail' inventaire.pk %}" class="btn btn-outline-secondary">
+      <i class="fas fa-arrow-left me-1"></i>Retour à l'inventaire
+    </a>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+      {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- Résumé de l'inventaire (lecture seule) -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-3">
+      <div class="stat-kpi bg-primary bg-opacity-10">
+        <div class="val text-primary">{{ inventaire.nombre_lignes_total }}</div>
+        <div class="text-muted small">Lignes total</div>
+      </div>
+    </div>
+    <div class="col-sm-3">
+      <div class="stat-kpi bg-success bg-opacity-10">
+        <div class="val text-success">{{ inventaire.nombre_lignes_comptees }}</div>
+        <div class="text-muted small">Comptées</div>
+      </div>
+    </div>
+    <div class="col-sm-3">
+      <div class="stat-kpi bg-warning bg-opacity-10">
+        <div class="val text-warning">{{ inventaire.nombre_ecarts }}</div>
+        <div class="text-muted small">Écarts</div>
+      </div>
+    </div>
+    <div class="col-sm-3">
+      <div class="stat-kpi bg-danger bg-opacity-10">
+        <div class="val text-danger">{{ inventaire.valeur_ecart|floatformat:0 }}</div>
+        <div class="text-muted small">Écart valeur (HTG)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- Formulaire -->
+    <div class="col-xl-8">
+      <div class="card form-card">
+        <div class="card-header">
+          <i class="fas fa-pen me-2 text-muted"></i>Contenu du rapport
+        </div>
+        <div class="card-body p-4">
+          <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+            {{ form.inventaire }}
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger py-2 mb-3">
+              {% for e in form.non_field_errors %}<div><i class="fas fa-times-circle me-1"></i>{{ e }}</div>{% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Résumé exécutif -->
+            <div class="mb-4">
+              <label for="{{ form.resume_executif.id_for_label }}" class="form-label">
+                Résumé exécutif <span class="text-danger">*</span>
+              </label>
+              {{ form.resume_executif }}
+              <div class="form-text">Synthèse de l'inventaire destinée à la direction.</div>
+              {% if form.resume_executif.errors %}
+              <div class="field-error">{% for e in form.resume_executif.errors %}{{ e }}{% endfor %}</div>
+              {% endif %}
+            </div>
+
+            <!-- Stats calculées -->
+            <div class="row g-3 mb-4">
+              <div class="col-md-4">
+                <label for="{{ form.taux_precision.id_for_label }}" class="form-label">
+                  Taux de précision (%) <span class="text-danger">*</span>
+                </label>
+                {{ form.taux_precision }}
+                {% if form.taux_precision.errors %}
+                <div class="field-error">{% for e in form.taux_precision.errors %}{{ e }}{% endfor %}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="{{ form.nombre_produits_manquants.id_for_label }}" class="form-label">
+                  Produits manquants
+                </label>
+                {{ form.nombre_produits_manquants }}
+              </div>
+              <div class="col-md-4">
+                <label for="{{ form.nombre_produits_excedents.id_for_label }}" class="form-label">
+                  Produits excédents
+                </label>
+                {{ form.nombre_produits_excedents }}
+              </div>
+            </div>
+
+            <!-- Recommandations -->
+            <div class="mb-4">
+              <label for="{{ form.recommandations.id_for_label }}" class="form-label">
+                Recommandations <span class="text-danger">*</span>
+              </label>
+              {{ form.recommandations }}
+              {% if form.recommandations.errors %}
+              <div class="field-error">{% for e in form.recommandations.errors %}{{ e }}{% endfor %}</div>
+              {% endif %}
+            </div>
+
+            <!-- Actions correctives -->
+            <div class="mb-4">
+              <label for="{{ form.actions_correctives.id_for_label }}" class="form-label">
+                Actions correctives <span class="text-muted fw-normal">(optionnel)</span>
+              </label>
+              {{ form.actions_correctives }}
+            </div>
+
+            <!-- PDF -->
+            <div class="mb-4">
+              <label for="{{ form.document_pdf.id_for_label }}" class="form-label">
+                Document PDF <span class="text-muted fw-normal">(optionnel)</span>
+              </label>
+              {{ form.document_pdf }}
+              {% if rapport.document_pdf %}
+              <div class="form-text">
+                <a href="{{ rapport.document_pdf.url }}" target="_blank">
+                  <i class="fas fa-file-pdf me-1 text-danger"></i>{{ rapport.document_pdf.name }}
+                </a>
+              </div>
+              {% endif %}
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+              <button type="submit" class="btn btn-secondary fw-semibold px-4">
+                <i class="fas fa-save me-2"></i>{{ action }}
+              </button>
+              <a href="{% url 'inventaire:detail' inventaire.pk %}" class="btn btn-outline-secondary px-4">
+                <i class="fas fa-times me-2"></i>Annuler
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Infos inventaire -->
+    <div class="col-xl-4">
+      <div class="card form-card" style="position:sticky; top:1.5rem;">
+        <div class="card-header">
+          <i class="fas fa-info-circle me-2 text-muted"></i>Inventaire concerné
+        </div>
+        <div class="card-body p-0">
+          <table class="table table-sm table-borderless mb-0" style="font-size:.875rem;">
+            <tr>
+              <td class="ps-4 text-muted">Numéro</td>
+              <td class="pe-4 text-end fw-bold"><code>{{ inventaire.numero_inventaire }}</code></td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Type</td>
+              <td class="pe-4 text-end">{{ inventaire.get_type_inventaire_display }}</td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Entrepôt</td>
+              <td class="pe-4 text-end fw-semibold">{{ inventaire.entrepot.nom }}</td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Responsable</td>
+              <td class="pe-4 text-end">{{ inventaire.responsable.get_full_name|default:inventaire.responsable.username }}</td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Date début</td>
+              <td class="pe-4 text-end">{{ inventaire.date_debut|date:"d/m/Y"|default:"–" }}</td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Date fin</td>
+              <td class="pe-4 text-end">{{ inventaire.date_fin|date:"d/m/Y"|default:"–" }}</td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Valeur théorique</td>
+              <td class="pe-4 text-end fw-semibold">{{ inventaire.valeur_theorique|floatformat:0 }} HTG</td>
+            </tr>
+            <tr>
+              <td class="ps-4 text-muted">Valeur réelle</td>
+              <td class="pe-4 text-end fw-semibold">{{ inventaire.valeur_reelle|floatformat:0 }} HTG</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('form input:not([type=hidden]):not([type=file]),\
+  form textarea, form select').forEach(function(el){
+  el.classList.add(el.tagName === 'SELECT' ? 'form-select' : 'form-control');
+  if(el.closest('.mb-4')?.querySelector('.field-error')) el.classList.add('is-invalid');
+});
+</script>
+{% endblock %}

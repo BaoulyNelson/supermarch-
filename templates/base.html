@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Supermarché - Gestion{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <style>
+        :root {
+          --Baouly-bg: white;
+          --Baouly-sidebar: #3B1F0B;
+          --Baouly-gold: #f4c34d;
+          --Baouly-text: #eedabd;
+          --dark-color: #1e293b;
+
+        }
+
+        * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
+        }
+
+        body {
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+          background: var(--Baouly-bg);
+          overflow-x: hidden;
+        }
+
+        /* Mobile Header */
+        .mobile-header {
+          display: none;
+          background: var(--Baouly-sidebar);
+          padding: 15px 20px;
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          z-index: 999;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        .mobile-logo {
+          width: 36px;
+          height: 36px;
+          background: var(--Baouly-gold);
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 20px;
+          font-weight: bold;
+          color: var(--Baouly-sidebar);
+        }
+
+        .hamburger-btn {
+          background: none;
+          border: none;
+          color: var(--Baouly-text);
+          font-size: 24px;
+          cursor: pointer;
+          padding: 5px;
+        }
+
+        /* Sidebar Overlay */
+        .sidebar-overlay {
+          display: none;
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(0, 0, 0, 0.5);
+          z-index: 1000;
+          opacity: 0;
+          transition: opacity 0.3s ease;
+        }
+
+        .sidebar-overlay.active {
+          opacity: 1;
+        }
+
+        /* Sidebar (valeurs de base, adaptées ensuite par media queries) */
+        .sidebar {
+          width: 220px;
+          background: white;
+          padding: 30px 20px;
+          position: fixed;
+          height: 100vh;
+          top: 0;
+          z-index: 1001;
+          display: flex;
+          flex-direction: column;
+          transition: transform 0.3s ease;
+          overflow-y: auto;
+          right: 0; /* sera écrasé en desktop */
+        }
+
+        .sidebar-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 40px;
+        }
+
+        .sidebar-title {
+          font-size: 11px;
+          color: #999;
+          text-transform: uppercase;
+          letter-spacing: 1.5px;
+          font-weight: 600;
+        }
+
+        .close-btn {
+          background: none;
+          border: none;
+          font-size: 24px;
+          color: #666;
+          cursor: pointer;
+          padding: 0;
+          display: none;
+        }
+
+        .logo {
+          width: 40px;
+          height: 40px;
+          background: var(--Baouly-gold);
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 50px;
+          font-size: 24px;
+          font-weight: bold;
+          color: var(--Baouly-sidebar);
+        }
+
+        .sidebar-brand {
+          display: none;
+          margin-bottom: 40px;
+        }
+
+        .sidebar-brand-title {
+          font-size: 72px;
+          font-weight: 700;
+          color: var(--Baouly-sidebar);
+          line-height: 1;
+          font-style: italic;
+          margin-bottom: 0;
+        }
+
+        .sidebar-brand-title sup {
+          font-size: 24px;
+          vertical-align: super;
+        }
+
+        .nav-item-custom {
+          display: flex;
+          align-items: center;
+          gap: 15px;
+          padding: 16px 12px;
+          margin-bottom: 4px;
+          color: #1a1a1a;
+          text-decoration: none;
+          border-radius: 8px;
+          font-size: 18px;
+          font-weight: 500;
+          transition: all 0.2s;
+        }
+
+        .nav-item-custom:hover {
+          background: rgba(244, 195, 77, 0.08);
+          color: #1a1a1a;
+        }
+
+        .nav-item-custom i {
+          width: 24px;
+          height: 24px;
+          font-size: 20px;
+        }
+
+        .sidebar-footer {
+          margin-top: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+
+        .sidebar-social {
+          display: none;
+          flex-direction: column;
+          gap: 16px;
+          margin-bottom: 20px;
+          padding-bottom: 20px;
+          border-bottom: 1px solid #e5e5e5;
+        }
+
+        .social-link {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          color: #1a1a1a;
+          text-decoration: none;
+          font-size: 16px;
+          font-weight: 500;
+        }
+
+        .social-link i {
+          font-size: 20px;
+        }
+
+        .sidebar-legal {
+          display: none;
+          gap: 30px;
+          padding-top: 10px;
+        }
+
+        .sidebar-legal a {
+          color: #666;
+          text-decoration: none;
+          font-size: 15px;
+          font-weight: 500;
+        }
+
+        .btn-signup {
+          background: var(--Baouly-gold);
+          color: var(--Baouly-sidebar);
+          border: none;
+          padding: 16px 20px;
+          border-radius: 50px;
+          font-size: 16px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .btn-signup:hover {
+          background: #e6b43d;
+        }
+
+        .btn-login {
+          background: var(--Baouly-sidebar);
+          color: var(--Baouly-gold);
+          border: none;
+          padding: 16px 20px;
+          border-radius: 50px;
+          font-size: 16px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .btn-login:hover {
+          background: #2d1f11;
+        }
+
+        /* Main Content (une seule définition !) */
+        /* mobile par défaut : décalage pour laisser la place au header fixe */
+        .main-content {
+          margin-left: 0;
+          padding: 80px 20px 20px;
+        }
+
+        /* Hero Section */
+        .hero-section {
+          background: linear-gradient(135deg, #f4c34d 0%, #f4b03d 100%);
+          padding: 80px 60px;
+          margin-bottom: 40px;
+          position: relative;
+          overflow: hidden;
+          height: 100vh;
+        }
+
+        .hero-section::before {
+          content: '';
+          position: absolute;
+          top: -50%;
+          right: -10%;
+          width: 500px;
+          height: 500px;
+          background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+          border-radius: 50%;
+        }
+
+        .hero-title {
+          font-size: 120px;
+          font-weight: 700;
+          color: var(--Baouly-sidebar);
+          margin-bottom: 20px;
+          line-height: 1;
+          font-style: italic;
+          position: relative;
+        }
+
+        .hero-title sup {
+          font-size: 40px;
+          vertical-align: super;
+        }
+
+        .hero-subtitle {
+          font-size: 28px;
+          color: var(--Baouly-sidebar);
+          margin-bottom: 10px;
+          font-weight: 500;
+        }
+
+        .hero-description {
+          font-size: 20px;
+          color: rgba(61, 40, 23, 0.6);
+          margin-bottom: 40px;
+        }
+
+        .btn-hero-light {
+          background: white;
+          color: var(--Baouly-sidebar);
+          border: none;
+          padding: 16px 32px;
+          border-radius: 50px;
+          font-size: 16px;
+          font-weight: 600;
+          transition: all 0.3s;
+        }
+
+        .btn-hero-light:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+          color: var(--Baouly-sidebar);
+        }
+
+        .btn-hero-dark {
+          background: var(--Baouly-sidebar);
+          color: var(--Baouly-gold);
+          border: none;
+          padding: 16px 32px;
+          border-radius: 50px;
+          font-size: 16px;
+          font-weight: 600;
+          transition: all 0.3s;
+        }
+
+        .btn-hero-dark:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+          color: var(--Baouly-gold);
+        }
+
+        /* Search Section */
+        .search-wrapper {
+          position: relative;
+          max-width: 400px;
+        }
+
+        .search-input {
+          width: 100%;
+          padding: 14px 20px 14px 45px;
+          border: 2px solid #e0d5c7;
+          border-radius: 12px;
+          font-size: 15px;
+          background: white;
+          transition: all 0.3s;
+        }
+
+        .search-input:focus {
+          outline: none;
+          border-color: var(--Baouly-gold);
+          box-shadow: 0 0 0 3px rgba(244, 195, 77, 0.1);
+        }
+
+        .search-icon {
+          position: absolute;
+          left: 16px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: #999;
+        }
+
+        .search-shortcut {
+          position: absolute;
+          right: 16px;
+          top: 50%;
+          transform: translateY(-50%);
+          padding: 4px 8px;
+          background: var(--Baouly-bg);
+          border-radius: 4px;
+          font-size: 12px;
+          color: #999;
+          font-weight: 600;
+        }
+
+        .filter-btn {
+          padding: 10px 24px;
+          border-radius: 50px;
+          border: none;
+          background: white;
+          color: #666;
+          font-size: 15px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.3s;
+        }
+
+        .filter-btn.active {
+          background: var(--Baouly-sidebar);
+          color: var(--Baouly-gold);
+        }
+
+        .filter-btn:hover:not(.active) {
+          background: var(--Baouly-gold);
+          color: var(--Baouly-sidebar);
+        }
+
+        /* Icons Grid */
+        .icon-item {
+          aspect-ratio: 1;
+          background: white;
+          border-radius: 16px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: all 0.3s;
+          border: 2px solid transparent;
+          padding: 20px;
+        }
+
+        .icon-item:hover {
+          border-color: var(--Baouly-gold);
+          transform: translateY(-4px);
+          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .icon-item i {
+          font-size: 48px;
+          color: var(--Baouly-sidebar);
+        }
+
+        /* === DESKTOP VIEW === */
+        @media (min-width: 769px) {
+
+          .sidebar {
+            background: var(--Baouly-sidebar);
+            left: 0;
+            right: auto;
+            padding: 30px 20px;
+          }
+
+          .sidebar-header {
+            display: none;
+          }
+
+          .logo {
+            display: flex;
+          }
+
+          .sidebar-brand {
+            display: none;
+          }
+
+          .nav-item-custom {
+            color: var(--Baouly-text);
+            font-size: 15px;
+            padding: 12px 8px;
+            gap: 12px;
+          }
+
+          .nav-item-custom:hover {
+            color: var(--Baouly-gold);
+            background: rgba(244, 195, 77, 0.1);
+          }
+
+          .nav-item-custom i {
+            font-size: 16px;
+            width: 20px;
+            height: 20px;
+          }
+
+          .sidebar-footer {
+            padding-top: 20px;
+            border-top: 1px solid rgba(196, 165, 123, 0.2);
+            margin-top: auto;
+          }
+
+          .sidebar-footer a {
+            display: block;
+            color: var(--Baouly-text);
+            text-decoration: none;
+            padding: 8px;
+            margin-bottom: 8px;
+            font-size: 14px;
+            transition: color 0.2s;
+          }
+
+          .sidebar-footer a:hover {
+            color: var(--Baouly-gold);
+          }
+
+          .btn-signup,
+          .btn-login {
+            display: none;
+          }
+
+          .sidebar-social {
+            display: none;
+          }
+
+          .sidebar-legal {
+            display: none;
+          }
+
+          /* >>> ICI : le contenu se décale exactement de la largeur de la sidebar */
+          .main-content {
+            margin-left: 220px;
+            padding: 0 40px 40px;    /* plus de padding en haut sur desktop */
+
+          }
+        }
+
+        /* === MOBILE VIEW === */
+        @media (max-width: 768px) {
+          .mobile-header {
+            display: flex;
+          }
+
+          .sidebar {
+            width: 100%;
+            transform: translateX(100%);
+            padding: 30px 30px;
+            right: 0;
+          }
+
+          .sidebar.active {
+            transform: translateX(0);
+          }
+
+          .sidebar-overlay.active {
+            display: block;
+          }
+
+          .logo {
+            display: none;
+          }
+
+          .sidebar-header {
+            display: flex;
+          }
+
+          .sidebar-brand {
+            display: block;
+          }
+
+          .close-btn {
+            display: block;
+          }
+
+          .sidebar-social {
+            display: flex;
+          }
+
+          .sidebar-legal {
+            display: flex;
+          }
+
+          .sidebar-footer a {
+            display: none;
+          }
+
+          .hero-section {
+            padding: 40px 30px;
+          }
+
+          .hero-title {
+            font-size: 60px;
+          }
+
+          .hero-title sup {
+            font-size: 24px;
+          }
+
+          .hero-subtitle {
+            font-size: 20px;
+          }
+
+          .hero-description {
+            font-size: 16px;
+          }
+
+          .search-wrapper {
+            max-width: 100%;
+          }
+
+          .mobile-view-label {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: var(--Baouly-sidebar);
+            color: var(--Baouly-text);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            z-index: 500;
+          }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+  <!-- Mobile Header -->
+  <div class="mobile-header d-flex d-lg-none align-items-center justify-content-between px-3">
+    <div class="mobile-logo">BN</div>
+    <button class="hamburger-btn" id="hamburgerBtn">
+      <i class="fas fa-bars"></i>
+    </button>
+  </div>
+
+  <!-- Sidebar Overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">WELCOME TO</span>
+      <button class="close-btn" id="closeBtn">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="logo">BN</div>
+
+    <div class="sidebar-brand">
+      <h1 class="sidebar-brand-title">Baouly<sup>®</sup></h1>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="btn-signup">Sign up</button>
+      <button class="btn-login">Log in</button>
+    </div>
+
+    <nav>
+      <a href="{% url 'dashboard_admin:dashboard' %}" class="nav-item-custom">
+        <i class="fas fa-home"></i>
+        <span>Tableau de bord</span>
+      </a>
+
+      <small class="text-muted px-3 mt-3 d-block">CATALOGUE</small>
+      <a href="{% url 'produits:liste' %}" class="nav-item-custom">
+        <i class="fas fa-box"></i>
+        <span>Produits</span>
+      </a>
+      <a href="{% url 'produits:categories' %}" class="nav-item-custom">
+        <i class="fas fa-tags"></i>
+        <span>Catégories</span>
+      </a>
+
+      <small class="text-muted px-3 mt-3 d-block">STOCK</small>
+      <a href="{% url 'stocks:liste_stocks' %}" class="nav-item-custom">
+        <i class="fas fa-warehouse"></i>
+        <span>Stocks</span>
+      </a>
+      <a href="{% url 'inventaire:liste' %}" class="nav-item-custom">
+        <i class="fas fa-clipboard-list"></i>
+        <span>Inventaire</span>
+      </a>
+
+      <small class="text-muted px-3 mt-3 d-block">VENTES</small>
+      <a href="{% url 'ventes:pos' %}" class="nav-item-custom">
+        <i class="fas fa-cash-register"></i>
+        <span>Point de vente</span>
+      </a>
+      <a href="{% url 'ventes:liste' %}" class="nav-item-custom">
+        <i class="fas fa-receipt"></i>
+        <span>Historique ventes</span>
+      </a>
+
+      <small class="text-muted px-3 mt-3 d-block">CLIENTS</small>
+      <a href="{% url 'clients:liste' %}" class="nav-item-custom">
+        <i class="fas fa-users"></i>
+        <span>Clients</span>
+      </a>
+      <a href="{% url 'commandes:liste' %}" class="nav-item-custom">
+        <i class="fas fa-shopping-bag"></i>
+        <span>Commandes</span>
+      </a>
+
+      <small class="text-muted px-3 mt-3 d-block">FOURNISSEURS</small>
+      <a href="{% url 'fournisseurs:liste' %}" class="nav-item-custom">
+        <i class="fas fa-truck"></i>
+        <span>Fournisseurs</span>
+      </a>
+      <a href="{% url 'fournisseurs:commandes' %}" class="nav-item-custom">
+        <i class="fas fa-file-invoice"></i>
+        <span>Achats</span>
+      </a>
+
+      <small class="text-muted px-3 mt-3 d-block">RH</small>
+      <a href="{% url 'employes:liste' %}" class="nav-item-custom">
+        <i class="fas fa-id-badge"></i>
+        <span>Employés</span>
+      </a>
+
+      <small class="text-muted px-3 mt-3 d-block">FINANCES</small>
+      <a href="{% url 'comptabilite:dashboard' %}" class="nav-item-custom">
+        <i class="fas fa-chart-line"></i>
+        <span>Comptabilité</span>
+      </a>
+      <a href="{% url 'paiements:liste' %}" class="nav-item-custom">
+        <i class="fas fa-credit-card"></i>
+        <span>Paiements</span>
+      </a>
+
+      <small class="text-muted px-3 mt-3 d-block">MARKETING</small>
+      <a href="{% url 'coupons:liste' %}" class="nav-item-custom">
+        <i class="fas fa-ticket-alt"></i>
+        <span>Coupons</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-social">
+      <a href="#" class="social-link">
+        <i class="fab fa-twitter"></i>
+        <span>baoulynelson</span>
+      </a>
+      <a href="#" class="social-link">
+        <i class="fab fa-instagram"></i>
+        <span>benitonelson</span>
+      </a>
+    </div>
+
+    <div class="sidebar-legal">
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+    </div>
+
+    <div class="sidebar-footer">
+      {% if request.user.is_authenticated %}
+        <a href="{% url 'logout' %}">Log out</a>
+      {% else %}
+        <a href="{% url 'login' %}">Log in</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT (UN SEUL conteneur) -->
+  <main class="main-content">
+
+    <!-- Desktop Header -->
+    <header class="desktop-header d-none d-lg-flex align-items-center justify-content-between px-4 py-1 bg-light shadow-sm">
+      <!-- Left: Nav -->
+      <div class="d-flex align-items-center">
+        <nav>
+          <ul class="list-unstyled d-flex mb-0">
+            <li class="me-3">
+              <a href="{% url 'core:home' %}" class="text-dark fw-medium text-decoration-none px-2 py-1 rounded hover-bg">Accueil</a>
+            </li>
+            <li class="me-3">
+              <a href="{% url 'dashboard_admin:dashboard' %}" class="text-dark fw-medium text-decoration-none px-2 py-1 rounded hover-bg">Dashboard</a>
+            </li>
+            <li class="me-3">
+              <a href="{% url 'produits:liste' %}" class="text-dark fw-medium text-decoration-none px-2 py-1 rounded hover-bg">Produits</a>
+            </li>
+
+          </ul>
+        </nav>
+      </div>
+
+      <!-- Right: User Profile -->
+      <div class="dropdown">
+        <a class="d-flex align-items-center text-decoration-none text-dark dropdown-toggle" 
+           href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="fas fa-user-circle me-2"></i>
+          <span class="fw-semibold">
+            {{ user.get_full_name|default:user.username }}
+          </span>
+        </a>
+<ul class="dropdown-menu dropdown-menu-end shadow rounded-2 mt-2">
+
+  <li>
+    <a class="dropdown-item d-flex align-items-center"
+       href="{% url 'accounts:profile' %}">
+      <i class="fas fa-user me-2"></i> Profil
+    </a>
+  </li>
+
+  <li>
+    <a class="dropdown-item d-flex align-items-center"
+       href="{% url 'accounts:settings' %}">
+      <i class="fas fa-cog me-2"></i> Paramètres
+    </a>
+  </li>
+
+  {% if user.is_superuser %}
+  <li>
+    <a class="dropdown-item d-flex align-items-center text-primary"
+       href="{% url 'admin:index' %}" target="_blank">
+      <i class="fas fa-tools me-2"></i> Administration
+    </a>
+  </li>
+  <li><hr class="dropdown-divider"></li>
+  {% endif %}
+
+  <li>
+    <a class="dropdown-item text-danger d-flex align-items-center"
+       href="#" data-bs-toggle="modal" data-bs-target="#logoutModal">
+      <i class="fas fa-sign-out-alt me-2"></i> Déconnexion
+    </a>
+  </li>
+
+</ul>
+
+      </div>
+    </header>
+
+    <!-- Modal de confirmation de déconnexion -->
+    <div class="modal fade" id="logoutModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+          <div class="modal-header border-0 bg-light">
+            <div class="d-flex align-items-center">
+              <div class="icon-wrapper me-3">
+                <i class="fas fa-sign-out-alt text-danger fs-4"></i>
+              </div>
+              <div>
+                <h5 class="modal-title mb-0 fw-bold">Déconnexion</h5>
+                <small class="text-muted">Confirmation requise</small>
+              </div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+          </div>
+
+          <div class="modal-body text-center py-4">
+            <div class="logout-icon-circle mb-3">
+              <i class="fas fa-power-off"></i>
+            </div>
+            <h6 class="fw-semibold mb-2">Confirmer la déconnexion</h6>
+            <p class="text-muted mb-0">
+              Vous êtes sur le point de quitter votre session.<br>
+              Toutes les modifications non enregistrées seront perdues.
+            </p>
+          </div>
+
+          <div class="modal-footer border-0 bg-light justify-content-center">
+            <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
+              <i class="fas fa-times me-2"></i>
+              Annuler
+            </button>
+            <form method="post" action="{% url 'logout' %}" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger px-4">
+                <i class="fas fa-sign-out-alt me-2"></i>
+                Se déconnecter
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <style>
+      /* Styles pour le modal de déconnexion */
+      #logoutModal .modal-content {
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      #logoutModal .modal-header {
+        padding: 1.5rem;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+      }
+      #logoutModal .icon-wrapper {
+        width: 48px;
+        height: 48px;
+        background: rgba(220, 53, 69, 0.1);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #logoutModal .logout-icon-circle {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto;
+        box-shadow: 0 8px 24px rgba(220, 53, 69, 0.3);
+        animation: pulse 2s infinite;
+      }
+      #logoutModal .logout-icon-circle i {
+        color: white;
+        font-size: 2rem;
+      }
+      @keyframes pulse {
+        0%,100% {
+          transform: scale(1);
+          box-shadow: 0 8px 24px rgba(220, 53, 69, 0.3);
+        }
+        50% {
+          transform: scale(1.05);
+          box-shadow: 0 12px 32px rgba(220, 53, 69, 0.4);
+        }
+      }
+      #logoutModal .modal-footer {
+        padding: 1.5rem;
+        gap: 12px;
+      }
+      #logoutModal .btn {
+        border-radius: 8px;
+        font-weight: 600;
+        padding: 10px 24px;
+        transition: all 0.3s ease;
+      }
+      #logoutModal .btn-outline-secondary {
+        border: 2px solid #6c757d;
+      }
+      #logoutModal .btn-outline-secondary:hover {
+        background-color: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+      }
+      #logoutModal .btn-danger {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        border: none;
+      }
+      #logoutModal .btn-danger:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(220, 53, 69, 0.4);
+      }
+      #logoutModal .modal-body {
+        padding: 2rem 1.5rem;
+      }
+      #logoutModal.show .modal-dialog {
+        animation: slideDown 0.3s ease-out;
+      }
+      @keyframes slideDown {
+        from { transform: translateY(-50px); opacity: 0; }
+        to   { transform: translateY(0);      opacity: 1; }
+      }
+      @media (max-width: 576px) {
+        #logoutModal .modal-footer {
+          flex-direction: column;
+        }
+        #logoutModal .modal-footer .btn {
+          width: 100%;
+        }
+      }
+    </style>
+
+    {% comment %} <!-- Hero Section -->
+    <div class="hero-section">
+      <h1 class="hero-title">Baouly<sup>®</sup></h1>
+      <h2 class="hero-subtitle">
+        Baouly smooth icons for interfaces, updated weekly.
+      </h2>
+      <p class="hero-description">Customize it your way. No attribution needed.</p>
+
+      <div class="d-flex gap-3 flex-wrap">
+        {% if request.user.is_authenticated %}
+          <span class="text-white">Hello, {{ request.user.username }}!</span>
+        {% else %}
+          <a href="{% url 'login' %}" class="btn btn-hero-light">Log in</a>
+          <a href="{% url 'accounts:register' %}" class="btn btn-hero-dark">Register</a>
+        {% endif %}
+      </div>
+    </div> {% endcomment %}
+
+    <!-- Messages -->
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+          <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-circle{% elif message.tags == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    <!-- Contenu spécifique des pages -->
+    <div class="page-content">
+      {% block content %}{% endblock %}
+    </div>
+
+  </main>
+
+
+{% include "partials/footer.html" %}
+
+  <script>
+    // Sidebar Toggle
+    const sidebar = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    const closeBtn = document.getElementById('closeBtn');
+
+    function openSidebar() {
+      sidebar.classList.add('active');
+      sidebarOverlay.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeSidebar() {
+      sidebar.classList.remove('active');
+      sidebarOverlay.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    hamburgerBtn.addEventListener('click', openSidebar);
+    closeBtn.addEventListener('click', closeSidebar);
+    sidebarOverlay.addEventListener('click', closeSidebar);
+
+    // Fermer le sidebar lors du clic sur un lien de navigation
+    document.querySelectorAll('.nav-item-custom').forEach(item => {
+      item.addEventListener('click', () => {
+        if (window.innerWidth <= 768) {
+          closeSidebar();
+        }
+      });
+    });
+
+    // Filtre des icônes
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+      });
+    });
+
+    // Raccourci clavier pour la recherche
+    document.addEventListener('keydown', function(e) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        const input = document.querySelector('.search-input');
+        if (input) input.focus();
+      }
+    });
+  </script>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- jQuery -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

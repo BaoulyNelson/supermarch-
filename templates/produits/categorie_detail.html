@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ produit.nom }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'produits:liste' %}">Produits</a></li>
+        <li class="breadcrumb-item active">{{ produit.nom }}</li>
+    </ol>
+</nav>
+
+<div class="row">
+
+
+    {% for produit in categorie.produits.all %}
+    <div class="col-md-4">
+        <div class="card">
+            {% if produit.image_principale %}
+                <img src="{{ produit.image_principale.url }}" class="card-img-top" alt="{{ produit.nom }}">
+            {% else %}
+                <div class="bg-light" style="height: 300px; display: flex; align-items: center; justify-content: center;">
+                    <i class="fas fa-image fa-5x text-muted"></i>
+                </div>
+            {% endif %}
+            
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'produits:modifier' produit.pk %}" class="btn btn-warning">
+                        Modifier
+                    </a>
+                    <a href="{% url 'produits:supprimer' produit.pk %}" class="btn btn-outline-danger">
+                        Supprimer
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% empty %}
+    <p>Aucun produit dans cette catégorie.</p>
+{% endfor %}
+    
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h2>{{ produit.nom }}</h2>
+                        <p class="text-muted">Référence: {{ produit.reference }}</p>
+                    </div>
+                    <div class="text-end">
+                        {% if produit.actif %}
+                        <span class="badge bg-success">Actif</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Inactif</span>
+                        {% endif %}
+                        {% if produit.en_promotion %}
+                        <span class="badge bg-danger">Promotion</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Catégorie:</strong> {{ produit.categorie.nom|default:"-" }}</p>
+                        <p><strong>Marque:</strong> {{ produit.marque.nom|default:"-" }}</p>
+                        <p><strong>Code-barres:</strong> {{ produit.code_barre|default:"-" }}</p>
+                        <p><strong>SKU:</strong> {{ produit.sku }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Prix d'achat HT:</strong> {{ produit.prix_achat|floatformat:2 }} HTG</p>
+                        <p><strong>Prix de vente HT:</strong> {{ produit.prix_vente|floatformat:2 }} HTG</p>
+                        <p><strong>TVA:</strong> {{ produit.tva }}%</p>
+                        <p><strong>Prix TTC:</strong> <span class="text-success fs-4">{{ produit.calculer_prix_ttc|floatformat:2 }} HTG</span></p>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="alert alert-info">
+                    <strong>Marge:</strong> {{ produit.calculer_marge|floatformat:2 }}%
+                </div>
+                
+                {% if produit.description_longue %}
+                <h5>Description</h5>
+                <p>{{ produit.description_longue }}</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Stock -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <strong>Stock total: {{ stock_total }}</strong>
+            </div>
+            <div class="card-body">
+                <a href="{% url 'stocks:liste_stocks' %}?produit={{ produit.id }}" class="btn btn-primary">
+                    <i class="fas fa-warehouse"></i> Voir les stocks par entrepôt
+                </a>
+            </div>
+        </div>
+        
+        <!-- Historique -->
+        {% if historique %}
+        <div class="card">
+            <div class="card-header">
+                <strong>Historique des modifications</strong>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Utilisateur</th>
+                                <th>Champ</th>
+                                <th>Modification</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for hist in historique %}
+                            <tr>
+                                <td>{{ hist.date_modification|date:"d/m/Y H:i" }}</td>
+                                <td>{{ hist.utilisateur.get_full_name }}</td>
+                                <td>{{ hist.champ_modifie }}</td>
+                                <td>
+                                    <small>
+                                        <del>{{ hist.ancienne_valeur }}</del> → 
+                                        <strong>{{ hist.nouvelle_valeur }}</strong>
+                                    </small>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

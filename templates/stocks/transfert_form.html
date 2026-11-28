@@ -1,0 +1,833 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Transfert de Stock{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── palette & tokens ── */
+  :root {
+    --brand-primary   : #0f4c81;
+    --brand-accent    : #e8500a;
+    --brand-success   : #1a7d4b;
+    --surface-1       : #f4f6fa;
+    --surface-2       : #ffffff;
+    --border-subtle   : #dee2ef;
+    --text-muted-soft : #6c757d;
+    --shadow-card     : 0 2px 12px rgba(15,76,129,.10);
+    --radius-card     : .75rem;
+  }
+
+  /* ── page wrapper ── */
+  .transfert-wrapper {
+    background: var(--surface-1);
+    min-height: calc(100vh - 60px);
+    padding: 2.5rem 0 4rem;
+  }
+
+  /* ── breadcrumb ── */
+  .page-breadcrumb .breadcrumb-item a {
+    color: var(--brand-primary);
+    text-decoration: none;
+    font-size: .85rem;
+  }
+  .page-breadcrumb .breadcrumb-item.active { font-size: .85rem; }
+
+  /* ── page title ── */
+  .page-title-bar {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    margin-bottom: 1.75rem;
+  }
+  .page-title-bar .icon-wrap {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    background: var(--brand-primary);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(15,76,129,.28);
+  }
+  .page-title-bar h1 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #1a2236;
+    margin: 0;
+    letter-spacing: -.3px;
+  }
+  .page-title-bar p {
+    font-size: .84rem;
+    color: var(--text-muted-soft);
+    margin: 0;
+  }
+
+  /* ── cards ── */
+  .card-section {
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+  .card-section-header {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: 1rem 1.4rem;
+    border-bottom: 1px solid var(--border-subtle);
+    background: #f9fafd;
+  }
+  .card-section-header .section-icon {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .85rem;
+  }
+  .card-section-header .section-title {
+    font-size: .92rem;
+    font-weight: 600;
+    color: #2c3e61;
+    margin: 0;
+  }
+  .card-section-header .section-badge {
+    font-size: .72rem;
+    padding: .2rem .55rem;
+    border-radius: 20px;
+    margin-left: auto;
+  }
+  .card-section-body { padding: 1.4rem; }
+
+  /* ── form controls ── */
+  .form-label-pro {
+    font-size: .82rem;
+    font-weight: 600;
+    color: #3a4a6b;
+    margin-bottom: .35rem;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+  }
+  .form-label-pro .label-icon {
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    font-size: .7rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .form-control-pro,
+  .form-select-pro {
+    border: 1.5px solid #d0d8eb;
+    border-radius: .5rem;
+    font-size: .9rem;
+    padding: .6rem .9rem;
+    color: #1e2e4a;
+    background: #fcfdff;
+    transition: border-color .18s, box-shadow .18s;
+    width: 100%;
+  }
+  .form-control-pro:focus,
+  .form-select-pro:focus {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 3px rgba(15,76,129,.13);
+    outline: none;
+    background: #fff;
+  }
+  .form-control-pro.is-invalid,
+  .form-select-pro.is-invalid {
+    border-color: #dc3545;
+    box-shadow: none;
+  }
+  .form-control-pro.is-invalid:focus,
+  .form-select-pro.is-invalid:focus {
+    box-shadow: 0 0 0 3px rgba(220,53,69,.13);
+  }
+  textarea.form-control-pro { resize: vertical; min-height: 100px; }
+
+  /* ── stock info panel ── */
+  .stock-info-panel {
+    background: linear-gradient(135deg, #edf3fc 0%, #f0f7ff 100%);
+    border: 1px solid #c8d8f0;
+    border-radius: .6rem;
+    padding: 1rem 1.1rem;
+    display: none;
+  }
+  .stock-info-panel.show { display: block; }
+  .stock-info-row {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+    margin-top: .6rem;
+  }
+  .stock-info-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .28rem .65rem;
+    border-radius: 20px;
+    font-size: .78rem;
+    font-weight: 600;
+  }
+  .chip-available { background: #d4edda; color: #155724; }
+  .chip-alert     { background: #fff3cd; color: #856404; }
+  .chip-rupture   { background: #f8d7da; color: #721c24; }
+  .chip-entrepot  { background: #e2ecff; color: var(--brand-primary); }
+
+  /* ── flow diagram ── */
+  .transfer-flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 1.1rem 1.4rem;
+    background: linear-gradient(90deg, #f0f5ff 0%, #fff8f3 100%);
+    border-radius: .6rem;
+    margin-bottom: 1.5rem;
+    border: 1px dashed #c5cfe6;
+  }
+  .flow-node {
+    text-align: center;
+    flex: 1;
+  }
+  .flow-node-icon {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto .4rem;
+    font-size: 1rem;
+  }
+  .flow-node-label {
+    font-size: .75rem;
+    font-weight: 600;
+    color: #4a5568;
+  }
+  .flow-node-value {
+    font-size: .82rem;
+    color: var(--text-muted-soft);
+    margin-top: .15rem;
+    min-height: 1.2em;
+  }
+  .flow-arrow {
+    flex: 0 0 60px;
+    text-align: center;
+    color: var(--brand-accent);
+    font-size: 1.3rem;
+    position: relative;
+  }
+  .flow-arrow::before,
+  .flow-arrow::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    height: 2px;
+    background: linear-gradient(90deg, #c5cfe6, var(--brand-accent));
+    width: 20px;
+  }
+  .flow-arrow::before { left: 0; transform: translateY(-50%); }
+  .flow-arrow::after  { right: 0; transform: translateY(-50%); }
+
+  /* ── quantity input ── */
+  .qty-input-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .qty-btn {
+    width: 38px; height: 40px;
+    border: 1.5px solid #d0d8eb;
+    background: #f4f6fa;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: .9rem;
+    color: var(--brand-primary);
+    transition: background .15s;
+    flex-shrink: 0;
+  }
+  .qty-btn:hover { background: #e2ecff; }
+  .qty-btn.minus { border-radius: .5rem 0 0 .5rem; border-right: none; }
+  .qty-btn.plus  { border-radius: 0 .5rem .5rem 0; border-left: none; }
+  .qty-input-group input {
+    border-radius: 0;
+    text-align: center;
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  .qty-max-hint {
+    font-size: .76rem;
+    color: var(--text-muted-soft);
+    margin-top: .3rem;
+  }
+  .qty-max-hint span { font-weight: 600; color: var(--brand-primary); }
+
+  /* ── warning banner ── */
+  .warn-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .85rem 1rem;
+    background: #fff8ec;
+    border: 1px solid #ffe0a3;
+    border-left: 4px solid #f59e0b;
+    border-radius: .5rem;
+    font-size: .84rem;
+    color: #7c5c00;
+  }
+  .warn-banner i { font-size: 1rem; margin-top: .05rem; flex-shrink: 0; }
+
+  /* ── action buttons ── */
+  .btn-transfert {
+    background: linear-gradient(135deg, var(--brand-primary) 0%, #1a6eb5 100%);
+    color: #fff;
+    border: none;
+    border-radius: .55rem;
+    padding: .7rem 1.8rem;
+    font-size: .92rem;
+    font-weight: 600;
+    letter-spacing: .3px;
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    transition: transform .15s, box-shadow .15s, opacity .15s;
+    box-shadow: 0 4px 14px rgba(15,76,129,.25);
+  }
+  .btn-transfert:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(15,76,129,.3);
+    color: #fff;
+  }
+  .btn-transfert:active { transform: translateY(0); }
+
+  .btn-cancel {
+    border: 1.5px solid #d0d8eb;
+    background: transparent;
+    color: #4a5568;
+    border-radius: .55rem;
+    padding: .68rem 1.4rem;
+    font-size: .9rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    transition: background .15s, border-color .15s;
+  }
+  .btn-cancel:hover { background: #f4f6fa; border-color: #aab5cc; }
+
+  /* ── required star ── */
+  .req { color: #dc3545; margin-left: .15rem; }
+
+  /* ── help text ── */
+  .field-help {
+    font-size: .76rem;
+    color: var(--text-muted-soft);
+    margin-top: .25rem;
+  }
+
+  /* ── history sidebar ── */
+  .history-item {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .75rem 0;
+    border-bottom: 1px solid #f0f2f8;
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--brand-primary);
+    margin-top: .35rem;
+    flex-shrink: 0;
+  }
+  .history-text { font-size: .82rem; color: #4a5568; line-height: 1.45; }
+  .history-time { font-size: .73rem; color: #a0aab8; margin-top: .1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="transfert-wrapper">
+  <div class="container-xl">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="page-breadcrumb mb-3">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:home' %}"><i class="bi bi-house-fill me-1"></i>Accueil</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'stocks:liste_stocks' %}">Stocks</a></li>
+        <li class="breadcrumb-item active">Transfert</li>
+      </ol>
+    </nav>
+
+    <!-- Page Title -->
+    <div class="page-title-bar">
+      <div class="icon-wrap">
+        <i class="bi bi-arrow-left-right text-white fs-5"></i>
+      </div>
+      <div>
+        <h1>Transfert de Stock</h1>
+        <p>Déplacez des quantités entre entrepôts ou rayons</p>
+      </div>
+    </div>
+
+
+
+    <div class="row g-4">
+
+      <!-- ═══ MAIN FORM COL ═══ -->
+      <div class="col-lg-8">
+
+        <!-- Transfer Flow Visual -->
+        <div class="transfer-flow">
+          <div class="flow-node">
+            <div class="flow-node-icon bg-primary bg-opacity-10">
+              <i class="bi bi-box-seam text-primary"></i>
+            </div>
+            <div class="flow-node-label">Source</div>
+            <div class="flow-node-value" id="flow-source-label">—</div>
+          </div>
+          <div class="flow-arrow">
+            <i class="bi bi-arrow-right"></i>
+          </div>
+          <div class="flow-node">
+            <div class="flow-node-icon" style="background:rgba(232,80,10,.1)">
+              <i class="bi bi-boxes" style="color:var(--brand-accent)"></i>
+            </div>
+            <div class="flow-node-label">Quantité</div>
+            <div class="flow-node-value fw-bold" id="flow-qty-label" style="color:var(--brand-accent)">—</div>
+          </div>
+          <div class="flow-arrow">
+            <i class="bi bi-arrow-right"></i>
+          </div>
+          <div class="flow-node">
+            <div class="flow-node-icon" style="background:rgba(26,125,75,.1)">
+              <i class="bi bi-building-check" style="color:var(--brand-success)"></i>
+            </div>
+            <div class="flow-node-label">Destination</div>
+            <div class="flow-node-value" id="flow-dest-label">—</div>
+          </div>
+        </div>
+
+        <!-- FORM -->
+        <form method="post" id="transfert-form" novalidate>
+          {% csrf_token %}
+
+          <!-- Section 1 : Source -->
+          <div class="card-section">
+            <div class="card-section-header">
+              <div class="section-icon bg-primary bg-opacity-10">
+                <i class="bi bi-box-seam text-primary"></i>
+              </div>
+              <span class="section-title">Stock Source</span>
+              <span class="section-badge badge bg-primary-subtle text-primary border border-primary-subtle">Étape 1</span>
+            </div>
+            <div class="card-section-body">
+
+              <div class="mb-3">
+                <label class="form-label-pro" for="{{ form.stock_source.id_for_label }}">
+                  <span class="label-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-search"></i></span>
+                  Stock source <span class="req">*</span>
+                </label>
+                <select
+                  name="{{ form.stock_source.html_name }}"
+                  id="{{ form.stock_source.id_for_label }}"
+                  class="form-select-pro {% if form.stock_source.errors %}is-invalid{% endif %}"
+                  required
+                >
+                  <option value="">— Sélectionner un stock —</option>
+                  {% for value, label in form.stock_source.field.choices %}
+                    {% if value %}
+                      <option value="{{ value }}" {% if form.stock_source.value|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>
+                        {{ label }}
+                      </option>
+                    {% endif %}
+                  {% endfor %}
+                </select>
+                {% if form.stock_source.errors %}
+                  <div class="invalid-feedback d-block">{{ form.stock_source.errors.0 }}</div>
+                {% endif %}
+                <div class="field-help"><i class="bi bi-info-circle me-1"></i>Sélectionnez le produit et l'entrepôt d'origine.</div>
+              </div>
+
+              <!-- Stock info panel (populated via JS) -->
+              <div class="stock-info-panel" id="stock-info-panel">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <i class="bi bi-graph-up text-primary"></i>
+                  <span class="fw-semibold text-primary" style="font-size:.85rem">Informations du stock sélectionné</span>
+                </div>
+                <div class="stock-info-row">
+                  <span class="stock-info-chip chip-entrepot" id="chip-entrepot">—</span>
+                  <span class="stock-info-chip chip-available" id="chip-available">—</span>
+                  <span class="stock-info-chip" id="chip-status" style="display:none"></span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Section 2 : Destination + Quantité -->
+          <div class="card-section">
+            <div class="card-section-header">
+              <div class="section-icon" style="background:rgba(26,125,75,.1)">
+                <i class="bi bi-building-check" style="color:var(--brand-success)"></i>
+              </div>
+              <span class="section-title">Destination & Quantité</span>
+              <span class="section-badge badge bg-success-subtle text-success border border-success-subtle">Étape 2</span>
+            </div>
+            <div class="card-section-body">
+
+              <div class="row g-3">
+                <!-- Entrepôt destination -->
+                <div class="col-md-6">
+                  <label class="form-label-pro" for="{{ form.entrepot_destination.id_for_label }}">
+                    <span class="label-icon" style="background:rgba(26,125,75,.1);color:var(--brand-success)"><i class="bi bi-building"></i></span>
+                    Entrepôt destination <span class="req">*</span>
+                  </label>
+                  <select
+                    name="{{ form.entrepot_destination.html_name }}"
+                    id="{{ form.entrepot_destination.id_for_label }}"
+                    class="form-select-pro {% if form.entrepot_destination.errors %}is-invalid{% endif %}"
+                    required
+                  >
+                    <option value="">— Choisir l'entrepôt —</option>
+                    {% for value, label in form.entrepot_destination.field.choices %}
+                      {% if value %}
+                        <option value="{{ value }}" {% if form.entrepot_destination.value|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>
+                          {{ label }}
+                        </option>
+                      {% endif %}
+                    {% endfor %}
+                  </select>
+                  {% if form.entrepot_destination.errors %}
+                    <div class="invalid-feedback d-block">{{ form.entrepot_destination.errors.0 }}</div>
+                  {% endif %}
+                </div>
+
+                <!-- Quantité -->
+                <div class="col-md-6">
+                  <label class="form-label-pro" for="{{ form.quantite.id_for_label }}">
+                    <span class="label-icon" style="background:rgba(232,80,10,.1);color:var(--brand-accent)"><i class="bi bi-123"></i></span>
+                    Quantité à transférer <span class="req">*</span>
+                  </label>
+                  <div class="qty-input-group">
+                    <button type="button" class="qty-btn minus" onclick="changeQty(-1)">
+                      <i class="bi bi-dash-lg"></i>
+                    </button>
+                    <input
+                      type="number"
+                      name="{{ form.quantite.html_name }}"
+                      id="{{ form.quantite.id_for_label }}"
+                      class="form-control-pro {% if form.quantite.errors %}is-invalid{% endif %}"
+                      min="1"
+                      value="{{ form.quantite.value|default:'1' }}"
+                      required
+                    >
+                    <button type="button" class="qty-btn plus" onclick="changeQty(1)">
+                      <i class="bi bi-plus-lg"></i>
+                    </button>
+                  </div>
+                  <div class="qty-max-hint" id="qty-max-hint" style="display:none">
+                    <i class="bi bi-info-circle me-1"></i>Maximum disponible : <span id="qty-max-val">—</span> unités
+                  </div>
+                  {% if form.quantite.errors %}
+                    <div class="invalid-feedback d-block">{{ form.quantite.errors.0 }}</div>
+                  {% endif %}
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Section 3 : Motif -->
+          <div class="card-section">
+            <div class="card-section-header">
+              <div class="section-icon bg-warning bg-opacity-10">
+                <i class="bi bi-chat-left-text text-warning"></i>
+              </div>
+              <span class="section-title">Justification du transfert</span>
+              <span class="section-badge badge bg-warning-subtle text-warning border border-warning-subtle">Étape 3</span>
+            </div>
+            <div class="card-section-body">
+
+              <label class="form-label-pro" for="{{ form.motif.id_for_label }}">
+                <span class="label-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-pencil"></i></span>
+                Motif <span class="req">*</span>
+              </label>
+              <textarea
+                name="{{ form.motif.html_name }}"
+                id="{{ form.motif.id_for_label }}"
+                class="form-control-pro {% if form.motif.errors %}is-invalid{% endif %}"
+                placeholder="Ex : Réapprovisionnement suite à rupture, rééquilibrage des stocks, commande client urgente…"
+                required
+              >{{ form.motif.value|default:'' }}</textarea>
+              {% if form.motif.errors %}
+                <div class="invalid-feedback d-block">{{ form.motif.errors.0 }}</div>
+              {% endif %}
+              <div class="field-help mt-1">
+                <i class="bi bi-lock me-1"></i>Ce motif sera enregistré dans l'historique des mouvements.
+              </div>
+
+              <!-- Warning banner -->
+              <div class="warn-banner mt-3">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span>
+                  <strong>Action irréversible :</strong> le transfert ajuste immédiatement les quantités dans les deux entrepôts et crée deux entrées dans l'historique des mouvements.
+                </span>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-1">
+            <a href="{% url 'stocks:liste_stocks' %}" class="btn-cancel">
+              <i class="bi bi-x-lg"></i> Annuler
+            </a>
+            <button type="submit" class="btn-transfert">
+              <i class="bi bi-arrow-left-right"></i>
+              Confirmer le transfert
+            </button>
+          </div>
+
+        </form>
+      </div>
+
+      <!-- ═══ SIDEBAR COL ═══ -->
+      <div class="col-lg-4">
+
+        <!-- Summary card -->
+        <div class="card-section mb-4">
+          <div class="card-section-header">
+            <div class="section-icon bg-secondary bg-opacity-10">
+              <i class="bi bi-card-checklist text-secondary"></i>
+            </div>
+            <span class="section-title">Récapitulatif</span>
+          </div>
+          <div class="card-section-body">
+            <div class="d-flex flex-column gap-3">
+
+              <div>
+                <div class="field-help mb-1"><i class="bi bi-box-seam me-1"></i>Produit / Source</div>
+                <div class="fw-semibold text-dark" id="summary-source" style="font-size:.88rem">Non sélectionné</div>
+              </div>
+              <hr class="my-0">
+              <div>
+                <div class="field-help mb-1"><i class="bi bi-building me-1"></i>Destination</div>
+                <div class="fw-semibold text-dark" id="summary-dest" style="font-size:.88rem">Non sélectionnée</div>
+              </div>
+              <hr class="my-0">
+              <div>
+                <div class="field-help mb-1"><i class="bi bi-boxes me-1"></i>Quantité transférée</div>
+                <div class="fw-bold" id="summary-qty" style="font-size:1.25rem;color:var(--brand-accent)">—</div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- How it works -->
+        <div class="card-section">
+          <div class="card-section-header">
+            <div class="section-icon bg-info bg-opacity-10">
+              <i class="bi bi-lightbulb text-info"></i>
+            </div>
+            <span class="section-title">Comment ça fonctionne</span>
+          </div>
+          <div class="card-section-body p-0">
+            <ul class="list-unstyled mb-0" style="padding: .8rem 1.4rem">
+              <li class="history-item">
+                <div class="history-dot" style="background:#0f4c81"></div>
+                <div>
+                  <div class="history-text">Sélectionnez le stock source (produit + entrepôt d'origine).</div>
+                </div>
+              </li>
+              <li class="history-item">
+                <div class="history-dot" style="background:#e8500a"></div>
+                <div>
+                  <div class="history-text">Indiquez l'entrepôt de destination et la quantité souhaitée.</div>
+                </div>
+              </li>
+              <li class="history-item">
+                <div class="history-dot" style="background:#1a7d4b"></div>
+                <div>
+                  <div class="history-text">Si le stock n'existe pas dans l'entrepôt cible, il sera automatiquement créé.</div>
+                </div>
+              </li>
+              <li class="history-item" style="border:none">
+                <div class="history-dot" style="background:#6c757d"></div>
+                <div>
+                  <div class="history-text">Deux mouvements de type <em>Transfert</em> sont tracés dans l'historique.</div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+      <!-- end sidebar -->
+
+    </div>
+    <!-- end row -->
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  'use strict';
+
+  /* ─── Stock data endpoint ─── */
+  const STOCK_URL = "{% url 'stocks:info_ajax' 0 %}".replace('/0/', '/');
+
+  /* ─── Elements ─── */
+  const selSource  = document.getElementById('{{ form.stock_source.id_for_label }}');
+  const selDest    = document.getElementById('{{ form.entrepot_destination.id_for_label }}');
+  const inputQty   = document.getElementById('{{ form.quantite.id_for_label }}');
+
+  const infoPanel  = document.getElementById('stock-info-panel');
+  const chipEnt    = document.getElementById('chip-entrepot');
+  const chipAvail  = document.getElementById('chip-available');
+  const chipStatus = document.getElementById('chip-status');
+
+  const flowSrc    = document.getElementById('flow-source-label');
+  const flowQty    = document.getElementById('flow-qty-label');
+  const flowDest   = document.getElementById('flow-dest-label');
+
+  const sumSrc     = document.getElementById('summary-source');
+  const sumDest    = document.getElementById('summary-dest');
+  const sumQty     = document.getElementById('summary-qty');
+
+  const qtyHint    = document.getElementById('qty-max-hint');
+  const qtyMaxVal  = document.getElementById('qty-max-val');
+
+  let maxQty = Infinity;
+
+  /* ─── Source change ─── */
+  selSource.addEventListener('change', function () {
+    const val = this.value;
+    const txt = this.options[this.selectedIndex]?.text || '—';
+
+    flowSrc.textContent = val ? txt.substring(0, 30) : '—';
+    sumSrc.textContent  = val ? txt : 'Non sélectionné';
+
+    if (!val) {
+      infoPanel.classList.remove('show');
+      qtyHint.style.display = 'none';
+      maxQty = Infinity;
+      return;
+    }
+
+    /* Fetch stock info */
+    fetch(`${STOCK_URL}${val}/`, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (!data) return;
+
+      chipEnt.textContent   = '🏭 ' + data.entrepot;
+      chipAvail.textContent = '📦 ' + data.quantite_disponible + ' disponibles';
+
+      chipStatus.style.display = 'inline-flex';
+      if (data.quantite_disponible === 0) {
+        chipStatus.className = 'stock-info-chip chip-rupture';
+        chipStatus.textContent = '⚠ Rupture';
+      } else if (data.en_alerte) {
+        chipStatus.className = 'stock-info-chip chip-alert';
+        chipStatus.textContent = '⚠ Stock faible';
+      } else {
+        chipStatus.style.display = 'none';
+      }
+
+      infoPanel.classList.add('show');
+
+      maxQty = data.quantite_disponible;
+      qtyMaxVal.textContent = maxQty;
+      qtyHint.style.display = 'block';
+      inputQty.max = maxQty;
+    })
+    .catch(() => {
+      infoPanel.classList.remove('show');
+    });
+  });
+
+  /* ─── Destination change ─── */
+  selDest.addEventListener('change', function () {
+    const txt = this.options[this.selectedIndex]?.text || '—';
+    flowDest.textContent = this.value ? txt.substring(0, 30) : '—';
+    sumDest.textContent  = this.value ? txt : 'Non sélectionnée';
+  });
+
+  /* ─── Quantity change ─── */
+  inputQty.addEventListener('input', syncQty);
+
+  function syncQty() {
+    const v = parseInt(inputQty.value, 10);
+    const display = (!isNaN(v) && v > 0) ? v + ' unité' + (v > 1 ? 's' : '') : '—';
+    flowQty.textContent = display;
+    sumQty.textContent  = (!isNaN(v) && v > 0) ? v : '—';
+  }
+
+  /* ─── +/- buttons ─── */
+  window.changeQty = function (delta) {
+    let v = parseInt(inputQty.value, 10) || 0;
+    v = Math.max(1, Math.min(v + delta, maxQty));
+    inputQty.value = v;
+    syncQty();
+  };
+
+  /* ─── Form validation ─── */
+  document.getElementById('transfert-form').addEventListener('submit', function (e) {
+    const qty = parseInt(inputQty.value, 10);
+
+    if (!selSource.value) {
+      e.preventDefault();
+      selSource.classList.add('is-invalid');
+      selSource.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    if (!selDest.value) {
+      e.preventDefault();
+      selDest.classList.add('is-invalid');
+      selDest.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    if (selSource.value && selDest.value) {
+      const srcOpt  = selSource.options[selSource.selectedIndex];
+      const destOpt = selDest.options[selDest.selectedIndex];
+      /* Simple same-warehouse guard (best-effort via option text) */
+    }
+
+    if (isNaN(qty) || qty < 1) {
+      e.preventDefault();
+      inputQty.classList.add('is-invalid');
+      inputQty.focus();
+      return;
+    }
+
+    if (qty > maxQty) {
+      e.preventDefault();
+      inputQty.classList.add('is-invalid');
+      inputQty.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+  });
+
+  /* ─── Clear invalid on change ─── */
+  [selSource, selDest, inputQty].forEach(el => {
+    el.addEventListener('change', () => el.classList.remove('is-invalid'));
+    el.addEventListener('input',  () => el.classList.remove('is-invalid'));
+  });
+
+  /* ─── Init from existing values (POST redisplay) ─── */
+  if (selDest.value) {
+    const txt = selDest.options[selDest.selectedIndex]?.text || '—';
+    flowDest.textContent = txt.substring(0, 30);
+    sumDest.textContent  = txt;
+  }
+  if (inputQty.value) syncQty();
+
+})();
+</script>
+{% endblock %}

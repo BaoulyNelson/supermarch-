@@ -1,0 +1,210 @@
+
+<!-- ========================================================= -->
+<!-- Template: inventaire/comptage_form.html - Comptage ligne -->
+<!-- ========================================================= -->
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Comptage - {{ ligne.stock.produit.nom }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'inventaire:liste' %}">Inventaires</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'inventaire:detail' ligne.inventaire.pk %}">{{ ligne.inventaire.numero_inventaire }}</a></li>
+            <li class="breadcrumb-item active">Comptage</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- Informations produit -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h4 class="fw-bold mb-2">
+                                <i class="bi bi-box text-primary me-2"></i>
+                                {{ ligne.stock.produit.nom }}
+                            </h4>
+                            <div class="d-flex gap-3 text-muted small">
+                                <span>
+                                    <i class="bi bi-upc me-1"></i>
+                                    Réf: {{ ligne.stock.produit.reference }}
+                                </span>
+                                <span>
+                                    <i class="bi bi-building me-1"></i>
+                                    {{ ligne.stock.entrepot.nom }}
+                                </span>
+                                {% if ligne.stock.rayon %}
+                                <span>
+                                    <i class="bi bi-diagram-3 me-1"></i>
+                                    {{ ligne.stock.rayon.nom }}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <div class="badge bg-light text-dark border px-3 py-2 fs-5">
+                                Stock théorique: <strong class="text-primary">{{ ligne.quantite_theorique }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulaire de comptage -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-primary bg-gradient text-white py-3">
+                    <h5 class="mb-0">
+                        <i class="bi bi-calculator me-2"></i>
+                        Saisir le comptage physique
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+
+                        <div class="row g-4">
+                            <!-- Quantité comptée -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold fs-5">
+                                    <i class="bi bi-123 text-primary me-2"></i>
+                                    Quantité comptée *
+                                </label>
+                                <input type="number" 
+                                       name="quantite_comptee" 
+                                       class="form-control form-control-lg text-center" 
+                                       min="0" 
+                                       value="{{ form.quantite_comptee.value|default:'' }}"
+                                       required
+                                       autofocus>
+                                <small class="form-text text-muted">
+                                    Entrez la quantité physique comptée
+                                </small>
+                            </div>
+
+                            <!-- Écart calculé automatiquement -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold fs-5">Écart (automatique)</label>
+                                <div class="p-3 bg-light rounded text-center">
+                                    <div class="display-6 fw-bold" id="ecartDisplay">—</div>
+                                    <small class="text-muted">Sera calculé automatiquement</small>
+                                </div>
+                            </div>
+
+                            <!-- Notes -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-sticky text-warning me-2"></i>
+                                    Notes et observations
+                                </label>
+                                {{ form.notes }}
+                                <small class="form-text text-muted">
+                                    Ajoutez des commentaires si nécessaire (écarts importants, produits endommagés, etc.)
+                                </small>
+                            </div>
+
+                            <!-- Photo -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-camera text-info me-2"></i>
+                                    Photo (optionnel)
+                                </label>
+                                {{ form.photo }}
+                                <small class="form-text text-muted">
+                                    Prenez une photo du produit ou de l'emplacement pour documentation
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- Alertes -->
+                        <div class="alert alert-info mt-4">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Rappel :</strong> Assurez-vous de bien compter tous les produits, y compris ceux en réserve ou sur les palettes.
+                        </div>
+
+                        <!-- Boutons -->
+                        <div class="d-flex gap-2 pt-3 border-top">
+                            <button type="submit" class="btn btn-success btn-lg px-4">
+                                <i class="bi bi-check-circle me-2"></i>
+                                Enregistrer le comptage
+                            </button>
+                            <a href="{% url 'inventaire:detail' ligne.inventaire.pk %}" 
+                               class="btn btn-outline-secondary btn-lg px-4">
+                                <i class="bi bi-arrow-left me-2"></i>
+                                Retour
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Historique (si disponible) -->
+            <div class="card border-0 bg-light">
+                <div class="card-body">
+                    <h6 class="fw-semibold mb-3">
+                        <i class="bi bi-clock-history text-muted me-2"></i>
+                        Informations complémentaires
+                    </h6>
+                    <div class="row g-3 small">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-tag text-muted me-2"></i>
+                                <div>
+                                    <div class="text-muted">Prix unitaire</div>
+                                    <strong>{{ ligne.stock.produit.prix_achat }} HTG</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-currency-dollar text-muted me-2"></i>
+                                <div>
+                                    <div class="text-muted">Valeur théorique</div>
+                                    <strong>{{ ligne.valeur_theorique|floatformat:2 }} HTG</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Calcul automatique de l'écart
+document.addEventListener('DOMContentLoaded', function() {
+    const quantiteInput = document.querySelector('input[name="quantite_comptee"]');
+    const ecartDisplay = document.getElementById('ecartDisplay');
+    const quantiteTheorique = {{ ligne.quantite_theorique }};
+
+    if (quantiteInput && ecartDisplay) {
+        quantiteInput.addEventListener('input', function() {
+            const quantiteComptee = parseInt(this.value) || 0;
+            const ecart = quantiteComptee - quantiteTheorique;
+            
+            let ecartClass = 'text-muted';
+            let ecartIcon = '';
+            
+            if (ecart > 0) {
+                ecartClass = 'text-success';
+                ecartIcon = '<i class="bi bi-arrow-up"></i> ';
+            } else if (ecart < 0) {
+                ecartClass = 'text-danger';
+                ecartIcon = '<i class="bi bi-arrow-down"></i> ';
+            } else {
+                ecartIcon = '<i class="bi bi-check"></i> ';
+            }
+            
+            ecartDisplay.className = 'display-6 fw-bold ' + ecartClass;
+            ecartDisplay.innerHTML = ecartIcon + (ecart > 0 ? '+' : '') + ecart;
+        });
+    }
+});
+</script>
+{% endblock %}

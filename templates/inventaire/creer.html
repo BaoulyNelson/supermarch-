@@ -1,0 +1,189 @@
+<!-- Template: inventaire/form.html - Création d'inventaire -->
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Nouvel Inventaire{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'dashboard_admin:dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'inventaire:liste' %}">Inventaires</a></li>
+            <li class="breadcrumb-item active">Nouveau</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-primary bg-gradient text-white py-3">
+                    <h4 class="mb-0">
+                        <i class="bi bi-plus-circle me-2"></i>
+                        Planifier un nouvel inventaire
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+
+                        <!-- Informations générales -->
+                        <div class="mb-4">
+                            <h5 class="fw-semibold mb-3">
+                                <i class="bi bi-info-circle text-primary me-2"></i>
+                                Informations générales
+                            </h5>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Type d'inventaire *</label>
+                                    {{ form.type_inventaire }}
+                                    <small class="form-text text-muted">
+                                        Sélectionnez le type d'inventaire à effectuer
+                                    </small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Date prévue *</label>
+                                    {{ form.date_prevue }}
+                                    <small class="form-text text-muted">
+                                        Date planifiée pour l'inventaire
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Localisation -->
+                        <div class="mb-4">
+                            <h5 class="fw-semibold mb-3">
+                                <i class="bi bi-geo-alt text-primary me-2"></i>
+                                Localisation
+                            </h5>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Entrepôt *</label>
+                                    {{ form.entrepot }}
+                                    <small class="form-text text-muted">
+                                        Sélectionnez l'entrepôt concerné
+                                    </small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Rayon (optionnel)</label>
+                                    {{ form.rayon }}
+                                    <small class="form-text text-muted">
+                                        Pour un inventaire partiel, précisez le rayon
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Équipe -->
+                        <div class="mb-4">
+                            <h5 class="fw-semibold mb-3">
+                                <i class="bi bi-people text-primary me-2"></i>
+                                Équipe
+                            </h5>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Responsable *</label>
+                                    {{ form.responsable }}
+                                    <small class="form-text text-muted">
+                                        Responsable principal de l'inventaire
+                                    </small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Membres de l'équipe</label>
+                                    {{ form.equipe }}
+                                    <small class="form-text text-muted">
+                                        Maintenez Ctrl pour sélectionner plusieurs personnes
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">
+                                <i class="bi bi-sticky text-warning me-2"></i>
+                                Notes et observations
+                            </label>
+                            {{ form.notes }}
+                            <small class="form-text text-muted">
+                                Informations complémentaires sur cet inventaire
+                            </small>
+                        </div>
+
+                        <!-- Alertes d'erreur -->
+                        {% if form.errors %}
+                        <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            <strong>Erreurs de validation :</strong>
+                            <ul class="mb-0 mt-2">
+                                {% for field, errors in form.errors.items %}
+                                    {% for error in errors %}
+                                    <li>{{ field }} : {{ error }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+
+                        <!-- Boutons d'action -->
+                        <div class="d-flex gap-2 pt-3 border-top">
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-check-circle me-2"></i>
+                                Créer l'inventaire
+                            </button>
+                            <a href="{% url 'inventaire:liste' %}" class="btn btn-outline-secondary px-4">
+                                <i class="bi bi-x-circle me-2"></i>
+                                Annuler
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Aide contextuelle -->
+            <div class="card border-0 bg-light mt-4">
+                <div class="card-body">
+                    <h6 class="fw-semibold mb-3">
+                        <i class="bi bi-lightbulb text-warning me-2"></i>
+                        Conseils pour votre inventaire
+                    </h6>
+                    <ul class="mb-0 small">
+                        <li class="mb-2">
+                            <strong>Inventaire complet :</strong> Comptez tous les produits de l'entrepôt
+                        </li>
+                        <li class="mb-2">
+                            <strong>Inventaire partiel :</strong> Concentrez-vous sur un rayon ou une zone spécifique
+                        </li>
+                        <li class="mb-2">
+                            <strong>Inventaire tournant :</strong> Comptage régulier par rotation de zones
+                        </li>
+                        <li>
+                            <strong>Inventaire surprise :</strong> Contrôle inopiné pour détecter les anomalies
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Validation Bootstrap
+(function () {
+    'use strict'
+    var forms = document.querySelectorAll('.needs-validation')
+    Array.prototype.slice.call(forms).forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (!form.checkValidity()) {
+                event.preventDefault()
+                event.stopPropagation()
+            }
+            form.classList.add('was-validated')
+        }, false)
+    })
+})()
+</script>
+{% endblock %}
+

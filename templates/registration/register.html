@@ -1,0 +1,222 @@
+<!-- ========================================
+     FICHIER 3: templates/auth/register.html
+     Page d'inscription
+     ======================================== -->
+{% extends 'registration/base_auth.html' %}
+
+{% block title %}Inscription{% endblock %}
+
+{% block container_width %}550px{% endblock %}
+
+{% block header_icon %}bi-person-plus-fill{% endblock %}
+{% block header_title %}Créer un compte{% endblock %}
+{% block header_subtitle %}Rejoignez notre système de gestion{% endblock %}
+
+{% block error_title %}Erreur d'inscription !{% endblock %}
+{% block error_message %}Veuillez corriger les erreurs ci-dessous.{% endblock %}
+
+{% block content %}
+<form method="post" id="registerForm">
+    {% csrf_token %}
+
+    <div class="row">
+        <!-- Prénom -->
+        <div class="col-md-6">
+            <div class="input-icon mb-3">
+                <i class="bi bi-person"></i>
+                <input type="text" 
+                       name="first_name" 
+                       class="form-control" 
+                       placeholder="Prénom"
+                       required
+                       autofocus>
+            </div>
+        </div>
+
+        <!-- Nom -->
+        <div class="col-md-6">
+            <div class="input-icon mb-3">
+                <i class="bi bi-person"></i>
+                <input type="text" 
+                       name="last_name" 
+                       class="form-control" 
+                       placeholder="Nom"
+                       required>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nom d'utilisateur -->
+    <div class="input-icon mb-3">
+        <i class="bi bi-at"></i>
+        <input type="text" 
+               name="username" 
+               class="form-control" 
+               placeholder="Nom d'utilisateur"
+               required
+               autocomplete="username">
+    </div>
+
+    <!-- Email -->
+    <div class="input-icon mb-3">
+        <i class="bi bi-envelope-fill"></i>
+        <input type="email" 
+               name="email" 
+               class="form-control" 
+               placeholder="Adresse email"
+               required
+               autocomplete="email">
+    </div>
+
+    <!-- Téléphone -->
+    <div class="input-icon mb-3">
+        <i class="bi bi-telephone-fill"></i>
+        <input type="tel" 
+               name="phone" 
+               class="form-control" 
+               placeholder="Téléphone (optionnel)"
+               autocomplete="tel">
+    </div>
+
+    <!-- Mot de passe -->
+    <div class="input-group mb-3">
+        <div class="input-icon flex-grow-1">
+            <i class="bi bi-lock-fill"></i>
+            <input type="password" 
+                   name="password1" 
+                   id="password1"
+                   class="form-control" 
+                   placeholder="Mot de passe"
+                   required
+                   autocomplete="new-password">
+        </div>
+        <span class="input-group-text" onclick="togglePassword('password1', 'toggleIcon1')">
+            <i class="bi bi-eye" id="toggleIcon1"></i>
+        </span>
+    </div>
+
+    <!-- Confirmation mot de passe -->
+    <div class="input-group mb-3">
+        <div class="input-icon flex-grow-1">
+            <i class="bi bi-lock-fill"></i>
+            <input type="password" 
+                   name="password2" 
+                   id="password2"
+                   class="form-control" 
+                   placeholder="Confirmer le mot de passe"
+                   required
+                   autocomplete="new-password">
+        </div>
+        <span class="input-group-text" onclick="togglePassword('password2', 'toggleIcon2')">
+            <i class="bi bi-eye" id="toggleIcon2"></i>
+        </span>
+    </div>
+
+    <!-- Force du mot de passe -->
+    <div class="mb-3">
+        <small class="text-muted">Force du mot de passe :</small>
+        <div class="progress" style="height: 8px; border-radius: 10px;">
+            <div class="progress-bar" id="passwordStrength" role="progressbar" style="width: 0%"></div>
+        </div>
+        <small id="passwordHelp" class="text-muted"></small>
+    </div>
+
+    <!-- Conditions d'utilisation -->
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="acceptTerms" name="accept_terms" required>
+        <label class="form-check-label" for="acceptTerms">
+            J'accepte les <a href="#" class="forgot-link">conditions d'utilisation</a> 
+            et la <a href="#" class="forgot-link">politique de confidentialité</a>
+        </label>
+    </div>
+
+    <!-- Bouton d'inscription -->
+    <button type="submit" class="btn btn-primary-custom" id="submitBtn">
+        <span id="btnText">
+            <i class="bi bi-person-plus-fill me-2"></i>
+            Créer mon compte
+        </span>
+        <span id="btnSpinner" class="d-none">
+            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            Création en cours...
+        </span>
+    </button>
+</form>
+{% endblock %}
+
+{% block footer_content %}
+<!-- Divider -->
+<div class="divider">
+    <span>Déjà inscrit ?</span>
+</div>
+
+<!-- Lien connexion -->
+<div class="text-center mb-3">
+    <a href="{% url 'login' %}" class="forgot-link fw-bold">
+        <i class="bi bi-box-arrow-in-right me-1"></i>
+        Se connecter
+    </a>
+</div>
+
+<!-- Footer -->
+<div class="footer-text">
+    <i class="bi bi-shield-lock-fill text-success me-1"></i>
+    Vos données sont sécurisées
+</div>
+{% endblock %}
+
+{% block extra_js %}
+// Form submission animation
+document.getElementById('registerForm').addEventListener('submit', function(e) {
+    const btnText = document.getElementById('btnText');
+    const btnSpinner = document.getElementById('btnSpinner');
+    const submitBtn = document.getElementById('submitBtn');
+    
+    btnText.classList.add('d-none');
+    btnSpinner.classList.remove('d-none');
+    submitBtn.disabled = true;
+});
+
+// Password strength checker
+const password1 = document.getElementById('password1');
+const strengthBar = document.getElementById('passwordStrength');
+const helpText = document.getElementById('passwordHelp');
+
+password1.addEventListener('input', function() {
+    const val = this.value;
+    let strength = 0;
+    
+    if (val.length >= 8) strength += 25;
+    if (val.match(/[a-z]/) && val.match(/[A-Z]/)) strength += 25;
+    if (val.match(/[0-9]/)) strength += 25;
+    if (val.match(/[^a-zA-Z0-9]/)) strength += 25;
+    
+    strengthBar.style.width = strength + '%';
+    
+    if (strength < 25) {
+        strengthBar.className = 'progress-bar bg-danger';
+        helpText.textContent = 'Très faible';
+    } else if (strength < 50) {
+        strengthBar.className = 'progress-bar bg-warning';
+        helpText.textContent = 'Faible';
+    } else if (strength < 75) {
+        strengthBar.className = 'progress-bar bg-info';
+        helpText.textContent = 'Moyen';
+    } else {
+        strengthBar.className = 'progress-bar bg-success';
+        helpText.textContent = 'Fort';
+    }
+});
+
+// Password match validation
+const password2 = document.getElementById('password2');
+password2.addEventListener('input', function() {
+    if (this.value && this.value !== password1.value) {
+        this.setCustomValidity('Les mots de passe ne correspondent pas');
+    } else {
+        this.setCustomValidity('');
+    }
+});
+
+</script>
+{% endblock %}

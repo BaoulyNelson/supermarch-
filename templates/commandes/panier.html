@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Mon Panier{% endblock %}
+
+{% block content %}
+<h1 class="mb-4"><i class="fas fa-shopping-cart"></i> Mon Panier</h1>
+
+{% if lignes %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <strong>Articles ({{ lignes.count }})</strong>
+            </div>
+            <div class="card-body p-0">
+                {% for ligne in lignes %}
+                <div class="d-flex align-items-center p-3 border-bottom">
+                    <img src="{{ ligne.produit.image_principale.url }}" alt="{{ ligne.produit.nom }}" style="width: 80px; height: 80px; object-fit: cover;" class="rounded me-3">
+                    <div class="flex-grow-1">
+                        <strong>{{ ligne.produit.nom }}</strong>
+                        <div class="text-muted">{{ ligne.prix_unitaire|floatformat:2 }} HTG</div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <form method="post" action="{% url 'commandes:modifier_ligne_panier' ligne.pk %}" class="d-inline me-3">
+                            {% csrf_token %}
+                            <input type="number" name="quantite" value="{{ ligne.quantite }}" min="1" class="form-control form-control-sm" style="width: 70px;">
+                        </form>
+                        <strong class="me-3">{{ ligne.montant_total|floatformat:2 }} HTG</strong>
+                        <a href="{% url 'commandes:supprimer_ligne_panier' ligne.pk %}" class="btn btn-sm btn-danger">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <strong>Résumé</strong>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Sous-total:</span>
+                    <strong>{{ montant_total|floatformat:2 }} HTG</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Frais de livraison:</span>
+                    <strong>0.00 HTG</strong>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between mb-3">
+                    <strong>Total:</strong>
+                    <h4>{{ montant_total|floatformat:2 }} HTG</h4>
+                </div>
+                <div class="d-grid gap-2">
+                    <a href="{% url 'commandes:valider' %}" class="btn btn-success btn-lg">
+                        <i class="fas fa-check"></i> Valider la commande
+                    </a>
+                    <a href="{% url 'commandes:vider_panier' %}" class="btn btn-outline-danger">
+                        <i class="fas fa-trash"></i> Vider le panier
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="fas fa-shopping-cart fa-5x text-muted mb-4"></i>
+    <h3>Votre panier est vide</h3>
+    <p class="text-muted">Ajoutez des produits pour commencer</p>
+    <a href="{% url 'produits:liste' %}" class="btn btn-primary">
+        <i class="fas fa-shopping-bag"></i> Continuer mes achats
+    </a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,278 @@
+[
+  {
+    "model": "stocks.entrepot",
+    "pk": 1,
+    "fields": {
+      "nom": "Entrepôt Principal",
+      "code": "ENT-001",
+      "adresse": "Route Nationale 1, Zone Industrielle",
+      "ville": "Port-au-Prince",
+      "telephone": "+509 2222-1111",
+      "email": "entrepot@supermarche.ht",
+      "responsable": 1,
+      "capacite_max": 5000,
+      "actif": true,
+      "date_creation": "2025-01-01T08:00:00Z"
+    }
+  },
+  {
+    "model": "stocks.entrepot",
+    "pk": 2,
+    "fields": {
+      "nom": "Réserve Secondaire",
+      "code": "ENT-002",
+      "adresse": "Rue du Commerce, Centre-Ville",
+      "ville": "Pétionville",
+      "telephone": "+509 2233-4455",
+      "email": "reserve@supermarche.ht",
+      "responsable": 1,
+      "capacite_max": 1500,
+      "actif": true,
+      "date_creation": "2025-01-01T08:00:00Z"
+    }
+  },
+  {
+    "model": "stocks.rayon",
+    "pk": 1,
+    "fields": {
+      "nom": "Boissons",
+      "code": "RAY-BAO",
+      "entrepot": 1,
+      "description": "Rayon dédié aux boissons gazeuses et eaux",
+      "capacite": 500,
+      "actif": true
+    }
+  },
+  {
+    "model": "stocks.rayon",
+    "pk": 2,
+    "fields": {
+      "nom": "Épicerie Sèche",
+      "code": "RAY-EPI",
+      "entrepot": 1,
+      "description": "Rayon épicerie : riz, farine, sucre, café...",
+      "capacite": 800,
+      "actif": true
+    }
+  },
+  {
+    "model": "stocks.rayon",
+    "pk": 3,
+    "fields": {
+      "nom": "Boissons Secondaire",
+      "code": "RAY-BOI",
+      "entrepot": 2,
+      "description": "Réserve boissons de l'entrepôt secondaire",
+      "capacite": 200,
+      "actif": true
+    }
+  },
+  {
+    "model": "stocks.stock",
+    "pk": 1,
+    "fields": {
+      "produit": 1,
+      "variante": null,
+      "entrepot": 1,
+      "rayon": 1,
+      "quantite_disponible": 150,
+      "quantite_reservee": 10,
+      "quantite_minimale": 20,
+      "quantite_maximale": 500,
+      "emplacement": "Allée 1, Étagère A",
+      "date_derniere_entree": "2025-04-01T08:00:00Z",
+      "date_derniere_sortie": "2025-04-20T14:00:00Z",
+      "date_dernier_inventaire": "2025-04-15T09:00:00Z",
+      "date_creation": "2025-01-01T08:00:00Z",
+      "date_modification": "2025-04-20T14:00:00Z"
+    }
+  },
+  {
+    "model": "stocks.stock",
+    "pk": 2,
+    "fields": {
+      "produit": 2,
+      "variante": null,
+      "entrepot": 1,
+      "rayon": 2,
+      "quantite_disponible": 80,
+      "quantite_reservee": 5,
+      "quantite_minimale": 15,
+      "quantite_maximale": 200,
+      "emplacement": "Allée 2, Étagère C",
+      "date_derniere_entree": "2025-03-15T10:00:00Z",
+      "date_derniere_sortie": "2025-04-18T11:00:00Z",
+      "date_dernier_inventaire": "2025-04-15T09:00:00Z",
+      "date_creation": "2025-01-01T08:00:00Z",
+      "date_modification": "2025-04-18T11:00:00Z"
+    }
+  },
+  {
+    "model": "stocks.stock",
+    "pk": 3,
+    "fields": {
+      "produit": 3,
+      "variante": null,
+      "entrepot": 1,
+      "rayon": 2,
+      "quantite_disponible": 8,
+      "quantite_reservee": 0,
+      "quantite_minimale": 10,
+      "quantite_maximale": 300,
+      "emplacement": "Allée 3, Étagère B",
+      "date_derniere_entree": "2025-04-05T08:00:00Z",
+      "date_derniere_sortie": "2025-04-21T09:00:00Z",
+      "date_dernier_inventaire": "2025-04-15T09:00:00Z",
+      "date_creation": "2025-01-01T08:00:00Z",
+      "date_modification": "2025-04-21T09:00:00Z"
+    }
+  },
+  {
+    "model": "stocks.stock",
+    "pk": 4,
+    "fields": {
+      "produit": 4,
+      "variante": null,
+      "entrepot": 1,
+      "rayon": 1,
+      "quantite_disponible": 0,
+      "quantite_reservee": 0,
+      "quantite_minimale": 50,
+      "quantite_maximale": 1000,
+      "emplacement": "Allée 1, Étagère D",
+      "date_derniere_entree": "2025-03-20T08:00:00Z",
+      "date_derniere_sortie": "2025-04-22T16:00:00Z",
+      "date_dernier_inventaire": "2025-04-15T09:00:00Z",
+      "date_creation": "2025-01-01T08:00:00Z",
+      "date_modification": "2025-04-22T16:00:00Z"
+    }
+  },
+  {
+    "model": "stocks.mouvementstock",
+    "pk": 1,
+    "fields": {
+      "stock": 1,
+      "type_mouvement": "entree",
+      "quantite": 200,
+      "quantite_avant": 0,
+      "quantite_apres": 200,
+      "motif": "Livraison initiale fournisseur Coca-Cola",
+      "reference_document": "BL-2025-001",
+      "cout_unitaire": "85.00",
+      "valeur_totale": "17000.00",
+      "utilisateur": 1,
+      "date_mouvement": "2025-01-01T08:00:00Z",
+      "stock_destination": null
+    }
+  },
+  {
+    "model": "stocks.mouvementstock",
+    "pk": 2,
+    "fields": {
+      "stock": 1,
+      "type_mouvement": "sortie",
+      "quantite": 50,
+      "quantite_avant": 200,
+      "quantite_apres": 150,
+      "motif": "Vente en caisse",
+      "reference_document": "VTE-2025-0042",
+      "cout_unitaire": "120.00",
+      "valeur_totale": "6000.00",
+      "utilisateur": 1,
+      "date_mouvement": "2025-04-20T14:00:00Z",
+      "stock_destination": null
+    }
+  },
+  {
+    "model": "stocks.mouvementstock",
+    "pk": 3,
+    "fields": {
+      "stock": 3,
+      "type_mouvement": "ajustement",
+      "quantite": 2,
+      "quantite_avant": 10,
+      "quantite_apres": 8,
+      "motif": "Correction inventaire — sacs abîmés",
+      "reference_document": "INV-2025-015",
+      "cout_unitaire": "400.00",
+      "valeur_totale": "800.00",
+      "utilisateur": 1,
+      "date_mouvement": "2025-04-21T09:00:00Z",
+      "stock_destination": null
+    }
+  },
+  {
+    "model": "stocks.mouvementstock",
+    "pk": 4,
+    "fields": {
+      "stock": 4,
+      "type_mouvement": "sortie",
+      "quantite": 120,
+      "quantite_avant": 120,
+      "quantite_apres": 0,
+      "motif": "Vente complète du stock",
+      "reference_document": "VTE-2025-0098",
+      "cout_unitaire": "25.00",
+      "valeur_totale": "3000.00",
+      "utilisateur": 1,
+      "date_mouvement": "2025-04-22T16:00:00Z",
+      "stock_destination": null
+    }
+  },
+  {
+    "model": "stocks.alertestock",
+    "pk": 1,
+    "fields": {
+      "stock": 3,
+      "niveau": "faible",
+      "message": "Le stock de Riz Blanc 5kg est en dessous du seuil minimum (8 < 10). Veuillez réapprovisionner.",
+      "active": true,
+      "date_creation": "2025-04-21T09:00:00Z",
+      "date_resolution": null,
+      "resolu_par": null
+    }
+  },
+  {
+    "model": "stocks.alertestock",
+    "pk": 2,
+    "fields": {
+      "stock": 4,
+      "niveau": "critique",
+      "message": "Rupture totale de stock pour Eau Minérale 500ml. Stock = 0.",
+      "active": true,
+      "date_creation": "2025-04-22T16:00:00Z",
+      "date_resolution": null,
+      "resolu_par": null
+    }
+  },
+  {
+    "model": "stocks.stockperemption",
+    "pk": 1,
+    "fields": {
+      "stock": 2,
+      "lot_numero": "LOT-NES-2025-001",
+      "date_fabrication": "2025-01-10",
+      "date_expiration": "2026-12-31",
+      "quantite": 80,
+      "quantite_restante": 75,
+      "alerte_envoyee": false,
+      "traite": false,
+      "date_creation": "2025-01-10T08:00:00Z"
+    }
+  },
+  {
+    "model": "stocks.stockperemption",
+    "pk": 2,
+    "fields": {
+      "stock": 4,
+      "lot_numero": "LOT-EAU-2025-003",
+      "date_fabrication": "2025-03-01",
+      "date_expiration": "2026-06-30",
+      "quantite": 120,
+      "quantite_restante": 0,
+      "alerte_envoyee": false,
+      "traite": true,
+      "date_creation": "2025-03-20T08:00:00Z"
+    }
+  }
+]

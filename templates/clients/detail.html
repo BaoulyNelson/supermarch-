@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ client.nom_complet }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>{{ client.nom_complet }}</h2>
+        <p class="text-muted">{{ client.numero_client }} | {{ client.email }}</p>
+    </div>
+    <div>
+        <a href="{% url 'clients:modifier' client.pk %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i> Modifier
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <!-- Informations -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <strong>Informations</strong>
+            </div>
+            <div class="card-body">
+                <p><strong>Type:</strong> {{ client.get_type_client_display }}</p>
+                <p><strong>Téléphone:</strong> {{ client.telephone }}</p>
+                <p><strong>Email:</strong> {{ client.email }}</p>
+                <p><strong>Ville:</strong> {{ client.ville }}</p>
+                {% if client.segment %}
+                <p>
+                    <strong>Segment:</strong> 
+                    <span class="badge" style="background-color: {{ client.segment.couleur }}">
+                        {{ client.segment.nom }}
+                    </span>
+                </p>
+                {% endif %}
+                <p><strong>Date d'inscription:</strong> {{ client.date_creation|date:"d/m/Y" }}</p>
+            </div>
+        </div>
+        
+        <!-- Statistiques -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <strong>Statistiques</strong>
+            </div>
+            <div class="card-body">
+                <p><strong>Nombre d'achats:</strong> {{ client.nombre_achats }}</p>
+                <p><strong>Total achats:</strong> {{ client.total_achats|floatformat:2 }} HTG</p>
+                <p><strong>Panier moyen:</strong> {{ client.panier_moyen|floatformat:2 }} HTG</p>
+                <p><strong>Points fidélité:</strong> 
+                    <span class="badge bg-warning">{{ client.points_fidelite }} pts</span>
+                </p>
+            </div>
+        </div>
+        
+        <!-- Carte fidélité -->
+        {% if carte %}
+        <div class="card">
+            <div class="card-header">
+                <strong>Carte de fidélité</strong>
+            </div>
+            <div class="card-body">
+                <p><strong>N° Carte:</strong> {{ carte.numero_carte }}</p>
+                <p><strong>Niveau:</strong> {{ carte.niveau }}</p>
+                <p><strong>Points actuels:</strong> {{ carte.points_actuels }}</p>
+                <p><strong>Statut:</strong> 
+                    {% if carte.statut == 'active' %}
+                    <span class="badge bg-success">Active</span>
+                    {% else %}
+                    <span class="badge bg-secondary">{{ carte.get_statut_display }}</span>
+                    {% endif %}
+                </p>
+                <div class="d-grid gap-2">
+                    <a href="{% url 'clients:carte_fidelite' carte.pk %}" class="btn btn-primary btn-sm">
+                        Voir détails
+                    </a>
+                    <a href="{% url 'clients:ajouter_points' carte.pk %}" class="btn btn-success btn-sm">
+                        Ajouter points
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-8">
+        <!-- Historique achats -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <strong>Derniers achats</strong>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>N° Vente</th>
+                                <th>Date</th>
+                                <th>Montant</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for vente in ventes %}
+                            <tr>
+                                <td>{{ vente.numero_vente }}</td>
+                                <td>{{ vente.date_vente|date:"d/m/Y H:i" }}</td>
+                                <td>{{ vente.montant_ttc|floatformat:2 }} HTG</td>
+                                <td>
+                                    <a href="{% url 'ventes:detail' vente.pk %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted">Aucun achat</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Commandes -->
+        <div class="card">
+            <div class="card-header">
+                <strong>Commandes en ligne</strong>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>N° Commande</th>
+                                <th>Date</th>
+                                <th>Montant</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for commande in commandes %}
+                            <tr>
+                                <td>{{ commande.numero_commande }}</td>
+                                <td>{{ commande.date_creation|date:"d/m/Y" }}</td>
+                                <td>{{ commande.montant_total_ttc|floatformat:2 }} HTG</td>
+                                <td>
+                                    <span class="badge bg-{{ commande.statut }}">
+                                        {{ commande.get_statut_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted">Aucune commande</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

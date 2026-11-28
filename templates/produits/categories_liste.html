@@ -1,0 +1,479 @@
+{% extends "base.html" %} {% block title %}Catégories produits{% endblock %} 
+{% block content %}
+<div class="container-fluid py-4">
+  <!-- En-tête avec breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <a href="{% url 'dashboard_admin:dashboard' %}">Dashboard</a>
+      </li>
+      <li class="breadcrumb-item">
+        <a href="{% url 'produits:liste' %}">Produits</a>
+      </li>
+      <li class="breadcrumb-item active">Catégories</li>
+    </ol>
+  </nav>
+
+  <!-- Header Section -->
+  <div class="row mb-4">
+    <div class="col-md-8">
+      <h1 class="h3 fw-bold mb-2">
+        <i class="bi bi-diagram-3 text-primary me-2"></i>
+        Gestion des catégories
+      </h1>
+      <p class="text-muted mb-0">
+        Organisez et structurez votre catalogue de produits
+      </p>
+    </div>
+    <div class="col-md-4 text-md-end">
+      {% if perms.produits.add_categorie %}
+      <a
+        href="{% url 'produits:categorie_creer' %}"
+        class="btn btn-primary shadow-sm"
+      >
+        <i class="bi bi-plus-circle me-2"></i>
+        Nouvelle catégorie
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Statistiques rapides -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-center">
+            <div class="flex-shrink-0">
+              <div class="bg-primary bg-opacity-10 rounded p-3">
+                <i class="bi bi-folder fs-4 text-primary"></i>
+              </div>
+            </div>
+            <div class="flex-grow-1 ms-3">
+              <h6 class="text-muted mb-1 small">Total catégories</h6>
+              <h3 class="mb-0 fw-bold">{{ categories.count }}</h3>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-center">
+            <div class="flex-shrink-0">
+              <div class="bg-success bg-opacity-10 rounded p-3">
+                <i class="bi bi-check-circle fs-4 text-success"></i>
+              </div>
+            </div>
+            <div class="flex-grow-1 ms-3">
+              <h6 class="text-muted mb-1 small">Actives</h6>
+              <h3 class="mb-0 fw-bold">{{ categories|length }}</h3>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-center">
+            <div class="flex-shrink-0">
+              <div class="bg-info bg-opacity-10 rounded p-3">
+                <i class="bi bi-diagram-2 fs-4 text-info"></i>
+              </div>
+            </div>
+            <div class="flex-grow-1 ms-3">
+              <h6 class="text-muted mb-1 small">Avec sous-cat.</h6>
+              <h3 class="mb-0 fw-bold">
+                {% for cat in categories %} {% if cat.sous_categories.exists%}
+                {% endif %} {% endfor %}
+              </h3>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-center">
+            <div class="flex-shrink-0">
+              <div class="bg-warning bg-opacity-10 rounded p-3">
+                <i class="bi bi-box-seam fs-4 text-warning"></i>
+              </div>
+            </div>
+            <div class="flex-grow-1 ms-3">
+              <h6 class="text-muted mb-1 small">Produits liés</h6>
+              <h3 class="mb-0 fw-bold">—</h3>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barre de recherche et filtres -->
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="input-group">
+            <span class="input-group-text bg-white border-end-0">
+              <i class="bi bi-search text-muted"></i>
+            </span>
+            <input
+              type="text"
+              class="form-control border-start-0"
+              placeholder="Rechercher une catégorie..."
+              id="searchCategorie"
+            />
+          </div>
+        </div>
+        <div class="col-md-3">
+          <select class="form-select" id="filterStatut">
+            <option value="">Tous les statuts</option>
+            <option value="active">Actives</option>
+            <option value="inactive">Inactives</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <select class="form-select" id="filterType">
+            <option value="">Tous les types</option>
+            <option value="principale">Principales</option>
+            <option value="sous">Sous-catégories</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste des catégories -->
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-semibold">
+          <i class="bi bi-list-ul me-2 text-muted"></i>
+          Liste des catégories
+        </h5>
+        <div class="btn-group btn-group-sm">
+          <button class="btn btn-outline-secondary active" data-view="table">
+            <i class="bi bi-table"></i>
+          </button>
+          <button class="btn btn-outline-secondary" data-view="grid">
+            <i class="bi bi-grid-3x3"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="card-body p-0">
+      {% if categories %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="border-0">
+                <div class="form-check">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="selectAll"
+                  />
+                </div>
+              </th>
+              <th class="border-0 fw-semibold">Catégorie</th>
+              <th class="border-0 fw-semibold">Description</th>
+              <th class="border-0 fw-semibold text-center">Niveau</th>
+              <th class="border-0 fw-semibold text-center">Produits</th>
+              <th class="border-0 fw-semibold text-center">Statut</th>
+              <th class="border-0 fw-semibold text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for categorie in categories %}
+            <tr class="border-bottom">
+              <td>
+                <div class="form-check">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    value="{{ categorie.pk }}"
+                  />
+                </div>
+              </td>
+              <td>
+                <div class="d-flex align-items-center">
+                  <div class="bg-primary bg-opacity-10 rounded p-2 me-3">
+                    <i class="bi bi-folder-fill text-primary"></i>
+                  </div>
+                  <div>
+                    <div class="fw-semibold">{{ categorie.nom }}</div>
+                    <small class="text-muted">
+                      Code: CAT-{{ categorie.pk|stringformat:"03d" }}
+                    </small>
+                  </div>
+                </div>
+              </td>
+
+              <td>
+                <span class="text-muted small">
+                  {{ categorie.description|default:"Aucune description"|truncatechars:60 }}
+                </span>
+              </td>
+
+              <td class="text-center">
+                {% if categorie.sous_categories.exists %}
+                <span class="badge rounded-pill bg-info">
+                  <i class="bi bi-diagram-2 me-1"></i>
+                  {{ categorie.sous_categories.count }} sous-cat.
+                </span>
+                {% else %}
+                <span class="badge rounded-pill bg-secondary">
+                  <i class="bi bi-dash-circle me-1"></i>
+                  Aucune
+                </span>
+                {% endif %}
+              </td>
+
+              <td class="text-center">
+                <span class="badge bg-light text-dark border">
+                  {{ categorie.produits.count|default:"0" }}
+                </span>
+              </td>
+
+              <td class="text-center">
+                {% if categorie.actif %}
+                <span
+                  class="badge bg-success-subtle text-success border border-success-subtle"
+                >
+                  <i class="bi bi-check-circle-fill me-1"></i>
+                  Active
+                </span>
+                {% else %}
+                <span
+                  class="badge bg-danger-subtle text-danger border border-danger-subtle"
+                >
+                  <i class="bi bi-x-circle-fill me-1"></i>
+                  Inactive
+                </span>
+                {% endif %}
+              </td>
+
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  <a
+                    href="{% url 'produits:categorie_detail' categorie.pk %}"
+                    class="btn btn-outline-secondary"
+                    data-bs-toggle="tooltip"
+                    title="Voir détails"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </a>
+
+                  {% if perms.produits.change_categorie %}
+                  <a
+                    href="{% url 'produits:categorie_modifier' categorie.pk %}"
+                    class="btn btn-outline-primary"
+                    data-bs-toggle="tooltip"
+                    title="Modifier"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  {% endif %} {% if perms.produits.delete_categorie %}
+                  <button
+                    class="btn btn-outline-danger"
+                    data-bs-toggle="tooltip"
+                    title="Supprimer"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+
+            <!-- Sous-catégories en style arborescence -->
+            {% for sous in categorie.sous_categories.all %}
+            <tr class="table-light border-bottom">
+              <td>
+                <div class="form-check">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    value="{{ sous.pk }}"
+                  />
+                </div>
+              </td>
+              <td>
+                <div class="d-flex align-items-center ps-4">
+                  <i class="bi bi-arrow-return-right text-muted me-2"></i>
+                  <div class="bg-info bg-opacity-10 rounded p-2 me-3">
+                    <i class="bi bi-folder text-info"></i>
+                  </div>
+                  <div>
+                    <div class="fw-semibold">{{ sous.nom }}</div>
+                    <small class="text-muted">
+                      Sous-catégorie de: {{ categorie.nom }}
+                    </small>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="text-muted small">
+                  {{ sous.description|default:"—"|truncatechars:50 }}
+                </span>
+              </td>
+              <td class="text-center">
+                <span class="badge rounded-pill bg-secondary">
+                  <i class="bi bi-diagram-3 me-1"></i>
+                  Niveau 2
+                </span>
+              </td>
+              <td class="text-center">
+                <span class="badge bg-light text-dark border">
+                  {{ sous.produits.count|default:"0" }}
+                </span>
+              </td>
+              <td class="text-center">
+                {% if sous.actif %}
+                <span
+                  class="badge bg-success-subtle text-success border border-success-subtle"
+                >
+                  <i class="bi bi-check-circle-fill me-1"></i>
+                  Active
+                </span>
+                {% else %}
+                <span
+                  class="badge bg-danger-subtle text-danger border border-danger-subtle"
+                >
+                  <i class="bi bi-x-circle-fill me-1"></i>
+                  Inactive
+                </span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  <a
+                    href="{% url 'produits:categorie_detail' sous.pk %}"
+                    class="btn btn-outline-secondary"
+                    data-bs-toggle="tooltip"
+                    title="Voir détails"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </a>
+
+                  {% if perms.produits.change_categorie %}
+                  <a
+                    href="{% url 'produits:categorie_modifier' sous.pk %}"
+                    class="btn btn-outline-primary"
+                    data-bs-toggle="tooltip"
+                    title="Modifier"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% endfor %} {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% else %}
+      <div class="text-center py-5">
+        <div class="mb-4">
+          <i class="bi bi-folder-x display-1 text-muted"></i>
+        </div>
+        <h5 class="text-muted mb-3">Aucune catégorie disponible</h5>
+        <p class="text-muted mb-4">
+          Commencez par créer votre première catégorie de produits
+        </p>
+        {% if perms.produits.add_categorie %}
+        <a href="{% url 'produits:categorie_creer' %}" class="btn btn-primary">
+          <i class="bi bi-plus-circle me-2"></i>
+          Créer une catégorie
+        </a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  {% if is_paginated %}
+  <nav aria-label="Navigation des pages" class="mt-4">
+    <ul class="pagination justify-content-center">
+      {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?page=1">
+          <i class="bi bi-chevron-double-left"></i>
+        </a>
+      </li>
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+          <i class="bi bi-chevron-left"></i>
+        </a>
+      </li>
+      {% endif %} {% for num in page_obj.paginator.page_range %} 
+      {% if page_obj.number == num %}
+      <li class="page-item active">
+        <span class="page-link">{{ num }}</span>
+      </li>
+      {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3'%}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+      </li>
+      {% endif %} {% endfor %} {% if page_obj.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+          <i class="bi bi-chevron-right"></i>
+        </a>
+      </li>
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">
+          <i class="bi bi-chevron-double-right"></i>
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+
+<!-- Scripts pour fonctionnalités interactives -->
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // Initialiser les tooltips
+    var tooltips = [].slice.call(
+      document.querySelectorAll('[data-bs-toggle="tooltip"]'),
+    );
+    tooltips.map(function (el) {
+      return new bootstrap.Tooltip(el);
+    });
+
+    // Recherche en temps réel
+    const searchInput = document.getElementById("searchCategorie");
+    if (searchInput) {
+      searchInput.addEventListener("input", function (e) {
+        const searchTerm = e.target.value.toLowerCase();
+        const rows = document.querySelectorAll("tbody tr");
+
+        rows.forEach((row) => {
+          const text = row.textContent.toLowerCase();
+          row.style.display = text.includes(searchTerm) ? "" : "none";
+        });
+      });
+    }
+
+    // Sélection multiple
+    const selectAll = document.getElementById("selectAll");
+    if (selectAll) {
+      selectAll.addEventListener("change", function () {
+        const checkboxes = document.querySelectorAll("tbody .form-check-input");
+        checkboxes.forEach((cb) => (cb.checked = this.checked));
+      });
+    }
+  });
+</script>
+{% endblock %}

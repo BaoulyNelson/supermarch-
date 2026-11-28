@@ -1,0 +1,79 @@
+
+<!-- templates/stocks/modifier_stock.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Modifier Stock - {{ stock.produit.nom }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-edit"></i> Modifier le Stock</h1>
+        <a href="{% url 'stocks:detail_stock' stock.pk %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Retour
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="alert alert-info">
+                <strong>Produit:</strong> {{ stock.produit.nom }}
+                {% if stock.variante %} - {{ stock.variante.valeur }}{% endif %}
+                <br>
+                <strong>Entrepôt:</strong> {{ stock.entrepot.nom }}
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="quantite_minimale">Quantité Minimale</label>
+                            <input type="number" name="quantite_minimale" id="quantite_minimale" 
+                                   class="form-control" min="0" value="{{ stock.quantite_minimale }}">
+                            <small class="form-text text-muted">Seuil d'alerte</small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="quantite_maximale">Quantité Maximale</label>
+                            <input type="number" name="quantite_maximale" id="quantite_maximale" 
+                                   class="form-control" min="0" value="{{ stock.quantite_maximale }}">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="rayon">Rayon</label>
+                    <select name="rayon" id="rayon" class="form-control">
+                        <option value="">Aucun rayon</option>
+                        {% for rayon in rayons %}
+                        <option value="{{ rayon.id }}" {% if stock.rayon and stock.rayon.id == rayon.id %}selected{% endif %}>
+                            {{ rayon.nom }} ({{ rayon.code }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="emplacement">Emplacement</label>
+                    <input type="text" name="emplacement" id="emplacement" class="form-control" 
+                           value="{{ stock.emplacement }}" placeholder="Ex: Allée 3, Étagère B">
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Enregistrer les modifications
+                    </button>
+                    <a href="{% url 'stocks:detail_stock' stock.pk %}" class="btn btn-secondary">
+                        Annuler
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

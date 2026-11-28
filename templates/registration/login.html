@@ -1,0 +1,126 @@
+<!-- ========================================
+     FICHIER 2: templates/auth/login.html
+     Page de connexion
+     ======================================== -->
+{% extends 'registration/base_auth.html' %} 
+{% block title %}Connexion{%endblock %} 
+{% block content %}
+<form method="post" id="loginForm">
+  {% csrf_token %}
+
+  <!-- Nom d'utilisateur -->
+  <div class="input-icon mb-3">
+    <i class="bi bi-person-fill"></i>
+    <input
+      type="text"
+      name="username"
+      class="form-control"
+      placeholder="Nom d'utilisateur"
+      required
+      autofocus
+      autocomplete="username"
+    />
+  </div>
+
+  <!-- Mot de passe -->
+  <div class="input-group">
+    <div class="input-icon flex-grow-1">
+      <i class="bi bi-lock-fill"></i>
+      <input
+        type="password"
+        name="password"
+        id="passwordInput"
+        class="form-control"
+        placeholder="Mot de passe"
+        required
+        autocomplete="current-password"
+      />
+    </div>
+    <span class="input-group-text" onclick="togglePassword()">
+      <i class="bi bi-eye" id="toggleIcon"></i>
+    </span>
+  </div>
+
+  <!-- Options -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="form-check">
+      <input
+        class="form-check-input"
+        type="checkbox"
+        id="rememberMe"
+        name="remember"
+      />
+      <label class="form-check-label" for="rememberMe">
+        Se souvenir de moi
+      </label>
+    </div>
+    <a href="{% url 'password_reset' %}" class="forgot-link">
+      <i class="bi bi-question-circle me-1"></i>
+      Mot de passe oublié ?
+    </a>
+  </div>
+
+  <!-- Bouton de connexion -->
+  <button type="submit" class="btn btn-primary-custom" id="submitBtn">
+    <span id="btnText">
+      <i class="bi bi-box-arrow-in-right me-2"></i>
+      Se connecter
+    </span>
+    <span id="btnSpinner" class="d-none">
+      <span
+        class="spinner-border spinner-border-sm me-2"
+        role="status"
+        aria-hidden="true"
+      ></span>
+      Connexion en cours...
+    </span>
+  </button>
+</form>
+{% endblock %} {% block footer_content %}
+<!-- Divider -->
+<!-- Divider -->
+<div class="divider">
+  <span>Pas de compte</span>
+  <!-- Texte central du séparateur -->
+</div>
+
+<!-- Lien connexion -->
+<div class="text-center mb-3">
+  <a href="{% url 'accounts:register' %}" class="forgot-link fw-bold">
+    <i class="bi bi-box-arrow-in-right me-1"></i>
+    <!-- Icone -->
+    S'inscrire
+    <!-- Texte cliquable -->
+  </a>
+</div>
+
+<!-- Fonctionnalités -->
+<div class="features">
+  <h6><i class="bi bi-shield-check me-2"></i>Fonctionnalités</h6>
+  <div class="feature-item">
+    <i class="bi bi-check-circle-fill"></i>
+    <span>Gestion complète des stocks et inventaires</span>
+  </div>
+  <div class="feature-item">
+    <i class="bi bi-check-circle-fill"></i>
+    <span>Suivi en temps réel des mouvements</span>
+  </div>
+  <div class="feature-item">
+    <i class="bi bi-check-circle-fill"></i>
+    <span>Rapports et analyses détaillés</span>
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="footer-text">
+  <i class="bi bi-shield-lock-fill text-success me-1"></i>
+  Connexion sécurisée SSL
+</div>
+{% endblock %} {% block extra_js %}
+ // Form submission animation
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+const btnText = document.getElementById('btnText'); const btnSpinner =
+document.getElementById('btnSpinner'); const submitBtn =
+document.getElementById('submitBtn'); btnText.classList.add('d-none');
+btnSpinner.classList.remove('d-none'); submitBtn.disabled = true; }); 
+{% endblock %}

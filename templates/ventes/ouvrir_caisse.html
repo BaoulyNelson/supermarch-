@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Ouvrir la caisse{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h4><i class="fas fa-lock-open"></i> Ouvrir une session de caisse</h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Caisse</label>
+                        {{ form.caisse }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Montant d'ouverture (fond de caisse)</label>
+                        <div class="input-group">
+                            {{ form.montant_ouverture }}
+                            <span class="input-group-text">HTG</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Notes (optionnel)</label>
+                        {{ form.notes_ouverture }}
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="fas fa-unlock"></i> Ouvrir la caisse
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

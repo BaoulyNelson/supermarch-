@@ -1,0 +1,846 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Point de Vente{% endblock %}
+
+{% block extra_css %}
+<style>
+    .pos-container {
+        height: calc(100vh - 120px);
+    }
+    
+    /* Section Produits - Gauche */
+    .products-section {
+        height: 100%;
+        overflow-y: auto;
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        border-right: 2px solid #e2e8f0;
+    }
+    
+    .scanner-input {
+        font-size: 1.2rem;
+        padding: 15px;
+        border: 3px solid #667eea;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+    
+    .scanner-input:focus {
+        border-color: #764ba2;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+    
+    .search-box {
+        position: sticky;
+        top: 0;
+        background: white;
+        z-index: 10;
+        padding-bottom: 15px;
+    }
+    
+    .category-filter {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+    
+    .category-btn {
+        padding: 8px 20px;
+        border: 2px solid #ddd;
+        background: white;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-weight: 500;
+    }
+    
+    .category-btn:hover {
+        border-color: #667eea;
+        background: #f8f9fa;
+    }
+    
+    .category-btn.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-color: #667eea;
+    }
+    
+    .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 15px;
+    }
+    
+    .product-card {
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        height: 100%;
+        border: 2px solid transparent;
+    }
+    
+    .product-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        border-color: #667eea;
+    }
+    
+    .product-card img {
+        height: 150px;
+        object-fit: cover;
+    }
+    
+    .product-card .card-body {
+        padding: 12px;
+    }
+    
+    .stock-badge {
+        font-size: 0.75rem;
+        padding: 3px 8px;
+        border-radius: 12px;
+    }
+    
+    /* Section Panier - Droite */
+    .cart-section {
+        height: 100%;
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .client-selector {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+    }
+    
+    .cart-items {
+        flex: 1;
+        overflow-y: auto;
+        margin: 15px 0;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 10px;
+        max-height: 350px;
+    }
+    
+    .cart-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px;
+        margin-bottom: 10px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        transition: background 0.2s;
+    }
+    
+    .cart-item:hover {
+        background: #e9ecef;
+    }
+    
+    .cart-item-info {
+        flex: 1;
+    }
+    
+    .cart-item-info h6 {
+        margin-bottom: 4px;
+        font-weight: 600;
+    }
+    
+    .cart-item-info small {
+        color: #6c757d;
+    }
+    
+    .cart-item-actions {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    
+    .quantity-control {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: white;
+        border-radius: 20px;
+        padding: 4px;
+    }
+    
+    .quantity-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: none;
+        background: #667eea;
+        color: white;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+    }
+    
+    .quantity-btn:hover {
+        background: #764ba2;
+    }
+    
+    .quantity-display {
+        min-width: 30px;
+        text-align: center;
+        font-weight: 600;
+    }
+    
+    .empty-cart {
+        text-align: center;
+        padding: 40px 20px;
+        color: #6c757d;
+    }
+    
+    .empty-cart i {
+        font-size: 3rem;
+        margin-bottom: 15px;
+        opacity: 0.3;
+    }
+    
+    .coupon-section {
+        margin-bottom: 15px;
+    }
+    
+    .cart-total {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 12px;
+        margin-top: auto;
+    }
+    
+    .cart-total hr {
+        border-color: rgba(255,255,255,0.3);
+        margin: 15px 0;
+    }
+    
+    .total-line {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+    
+    .total-line.main {
+        font-size: 1.3rem;
+        font-weight: 700;
+    }
+    
+    .payment-section {
+        margin-top: 15px;
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        color: #333;
+    }
+    
+    .btn-validate {
+        width: 100%;
+        padding: 15px;
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-top: 15px;
+    }
+    
+    /* Modal de paiement */
+    .payment-modal .modal-dialog {
+        max-width: 600px;
+    }
+    
+    .modal-total-display {
+        text-align: center;
+        padding: 20px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+    
+    .payment-methods {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .payment-method {
+        padding: 20px 10px;
+        border: 2px solid #e2e8f0;
+        border-radius: 10px;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.3s;
+    }
+    
+    .payment-method:hover {
+        border-color: #667eea;
+        background: #f8f9fa;
+    }
+    
+    .payment-method.active {
+        border-color: #28a745;
+        background: #d4edda;
+    }
+    
+    .payment-method i {
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+        display: block;
+    }
+    
+    .numpad {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin: 20px 0;
+    }
+    
+    .numpad button {
+        padding: 20px;
+        font-size: 1.5rem;
+        font-weight: 600;
+        border: 1px solid #ddd;
+        background: white;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .numpad button:hover {
+        background: #f8f9fa;
+        border-color: #667eea;
+    }
+    
+    .numpad button.wide {
+        grid-column: span 2;
+    }
+    
+    .numpad button.delete {
+        background: #dc3545;
+        color: white;
+        border-color: #dc3545;
+    }
+    
+    .numpad button.delete:hover {
+        background: #c82333;
+    }
+    
+    .amount-display {
+        font-size: 2rem;
+        font-weight: 600;
+        text-align: right;
+        padding: 15px;
+        background: #f8f9fa;
+        border: 2px solid #667eea;
+        border-radius: 8px;
+        margin-bottom: 15px;
+    }
+    
+    .change-display {
+        background: #d4edda;
+        border: 1px solid #c3e6cb;
+        padding: 15px;
+        border-radius: 8px;
+        display: none;
+    }
+    
+    .change-display.show {
+        display: block;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2><i class="fas fa-cash-register"></i> Point de Vente</h2>
+        <small class="text-muted">
+            Session: {{ session.numero_session }} | 
+            ventes: {{ session.caisse.nom }} | 
+            Caissier: {{ user.get_full_name }}
+        </small>
+    </div>
+    <div>
+        <button class="btn btn-outline-secondary me-2" onclick="suspendreVente()">
+            <i class="fas fa-pause"></i> Suspendre
+        </button>
+        <a href="{% url 'ventes:fermer_caisse' %}" class="btn btn-danger">
+            <i class="fas fa-lock"></i> Fermer la caisse
+        </a>
+    </div>
+</div>
+
+<div class="row pos-container">
+    <!-- SECTION GAUCHE: PRODUITS -->
+    <div class="col-md-7">
+        <div class="products-section">
+            <div class="search-box">
+                <!-- Scanner de code-barres -->
+                <input type="text" 
+                       class="form-control scanner-input" 
+                       id="scannerInput" 
+                       placeholder="🔍 Scanner le code-barres ou saisir la référence..." 
+                       autofocus>
+                
+                <!-- Recherche textuelle -->
+                <input type="text" 
+                       class="form-control mt-2" 
+                       id="searchProduct" 
+                       placeholder="Rechercher un produit par nom...">
+            </div>
+            
+            <!-- Filtres par catégorie -->
+            <div class="category-filter">
+                <button class="category-btn active" data-category="all">
+                    <i class="fas fa-th"></i> Tous
+                </button>
+                <button class="category-btn" data-category="alimentaire">
+                    <i class="fas fa-bread-slice"></i> Alimentaire
+                </button>
+                <button class="category-btn" data-category="boisson">
+                    <i class="fas fa-glass-whiskey"></i> Boissons
+                </button>
+                <button class="category-btn" data-category="hygiene">
+                    <i class="fas fa-soap"></i> Hygiène
+                </button>
+                <button class="category-btn" data-category="entretien">
+                    <i class="fas fa-broom"></i> Entretien
+                </button>
+                <button class="category-btn" data-category="autre">
+                    <i class="fas fa-boxes"></i> Autres
+                </button>
+            </div>
+            
+            <!-- Grille de produits -->
+            <div class="products-grid" id="productsGrid">
+                {% for produit in produits %}
+                <div class="product-item" data-category="{{ produit.categorie }}" data-product-id="{{ produit.id }}">
+                    <div class="card product-card" onclick="ajouterProduit({{ produit.id }}, '{{ produit.code_barre }}')">
+                        {% if produit.image %}
+                        <img src="{{ produit.image.url }}" class="card-img-top" alt="{{ produit.nom }}">
+                        {% else %}
+                        <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" 
+                             style="height: 150px;">
+                            <i class="fas fa-box fa-3x text-white"></i>
+                        </div>
+                        {% endif %}
+                        <div class="card-body">
+                            <h6 class="card-title mb-2">{{ produit.nom }}</h6>
+                            <p class="card-text mb-2">
+                                <small class="text-muted">{{ produit.code_barre }}</small>
+                            </p>
+                            <h5 class="text-primary mb-1">{{ produit.prix_vente|floatformat:2 }} HTG</h5>
+                            {% if produit.stock_actuel > 0 %}
+                            <span class="badge bg-success stock-badge">
+                                <i class="fas fa-check-circle"></i> Stock: {{ produit.stock_actuel }}
+                            </span>
+                            {% else %}
+                            <span class="badge bg-danger stock-badge">
+                                <i class="fas fa-times-circle"></i> Rupture
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12 text-center py-5">
+                    <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">Aucun produit disponible</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- SECTION DROITE: PANIER -->
+    <div class="col-md-5">
+        <div class="cart-section">
+            <!-- Sélection client -->
+            <div class="client-selector">
+                <label class="form-label mb-2">
+                    <i class="fas fa-user"></i> Client
+                </label>
+                <select class="form-select" id="clientSelect">
+                    <option value="">Client anonyme</option>
+                    {% for client in clients %}
+                    <option value="{{ client.id }}">
+                        {{ client.nom }} {{ client.prenom }} - {{ client.telephone }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- En-tête du panier -->
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="mb-0">
+                    <i class="fas fa-shopping-basket"></i> Panier
+                </h5>
+                <span class="badge bg-primary" id="cartCount">{{ lignes.count|default:0 }}</span>
+            </div>
+            
+            <!-- Liste des articles -->
+            <div class="cart-items" id="cartItems">
+                {% if lignes %}
+                    {% for ligne in lignes %}
+                    <div class="cart-item" data-ligne-id="{{ ligne.id }}">
+                        <div class="cart-item-info">
+                            <h6>{{ ligne.produit.nom }}</h6>
+                            <small>{{ ligne.prix_unitaire|floatformat:2 }} HTG × {{ ligne.quantite }}</small>
+                        </div>
+                        <div class="cart-item-actions">
+                            <div class="quantity-control">
+                                <button class="quantity-btn" onclick="modifierQuantite({{ ligne.id }}, -1)">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <span class="quantity-display">{{ ligne.quantite }}</span>
+                                <button class="quantity-btn" onclick="modifierQuantite({{ ligne.id }}, 1)">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <strong class="text-primary">{{ ligne.montant_total|floatformat:2 }} HTG</strong>
+                            <button class="btn btn-sm btn-danger" onclick="supprimerLigne({{ ligne.id }})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-cart" id="emptyCart">
+                        <i class="fas fa-shopping-basket"></i>
+                        <p>Le panier est vide</p>
+                        <small>Scannez ou sélectionnez un produit</small>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <!-- Section coupon -->
+            <div class="coupon-section">
+                <div class="input-group">
+                    <input type="text" class="form-control" id="couponCode" 
+                           placeholder="Code promo ou coupon">
+                    <button class="btn btn-outline-secondary" onclick="appliquerCoupon()">
+                        <i class="fas fa-tag"></i> Appliquer
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Totaux -->
+            <div class="cart-total">
+                <div class="total-line">
+                    <span>Sous-total:</span>
+                    <strong id="subtotal">{{ vente.montant_articles|default:0|floatformat:2 }} HTG</strong>
+                </div>
+                <div class="total-line">
+                    <span>Remise:</span>
+                    <strong class="text-warning" id="discount">{{ vente.montant_remise|default:0|floatformat:2 }} HTG</strong>
+                </div>
+                <div class="total-line">
+                    <span>TVA:</span>
+                    <strong id="tva">{{ vente.montant_tva|default:0|floatformat:2 }} HTG</strong>
+                </div>
+                <hr>
+                <div class="total-line main">
+                    <span>TOTAL:</span>
+                    <span id="total">{{ vente.montant_ttc|default:0|floatformat:2 }} HTG</span>
+                </div>
+                
+                <!-- Bouton de paiement -->
+                <button class="btn btn-success btn-lg btn-validate" 
+                        onclick="ouvrirPaiement()" 
+                        id="btnPay"
+                        {% if not lignes %}disabled{% endif %}>
+                    <i class="fas fa-credit-card"></i> PAYER
+                </button>
+                
+                <button class="btn btn-outline-light w-100 mt-2" onclick="annulerVente()">
+                    <i class="fas fa-times"></i> Annuler
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DE PAIEMENT -->
+<div class="modal fade payment-modal" id="paymentModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-credit-card"></i> Finaliser le paiement
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Affichage du total -->
+                <div class="modal-total-display">
+                    <h6 class="text-muted mb-1">Total à payer</h6>
+                    <h2 class="text-primary mb-0" id="modalTotal">0.00 HTG</h2>
+                </div>
+                
+                <!-- Modes de paiement -->
+                <label class="form-label fw-bold">Mode de paiement</label>
+                <div class="payment-methods">
+                    <div class="payment-method active" data-method="especes">
+                        <i class="fas fa-money-bill-wave text-success"></i>
+                        <p class="mb-0 fw-bold">Espèces</p>
+                    </div>
+                    <div class="payment-method" data-method="carte">
+                        <i class="fas fa-credit-card text-primary"></i>
+                        <p class="mb-0 fw-bold">Carte</p>
+                    </div>
+                    <div class="payment-method" data-method="mobile">
+                        <i class="fas fa-mobile-alt text-info"></i>
+                        <p class="mb-0 fw-bold">Mobile</p>
+                    </div>
+                </div>
+                
+                <!-- Section espèces avec pavé numérique -->
+                <div id="cashPaymentSection">
+                    <label class="form-label fw-bold">Montant reçu</label>
+                    <div class="amount-display" id="amountReceived">0.00</div>
+                    
+                    <!-- Pavé numérique -->
+                    <div class="numpad">
+                        <button onclick="ajouterChiffre('7')">7</button>
+                        <button onclick="ajouterChiffre('8')">8</button>
+                        <button onclick="ajouterChiffre('9')">9</button>
+                        <button onclick="ajouterChiffre('4')">4</button>
+                        <button onclick="ajouterChiffre('5')">5</button>
+                        <button onclick="ajouterChiffre('6')">6</button>
+                        <button onclick="ajouterChiffre('1')">1</button>
+                        <button onclick="ajouterChiffre('2')">2</button>
+                        <button onclick="ajouterChiffre('3')">3</button>
+                        <button onclick="ajouterChiffre('.')">.</button>
+                        <button onclick="ajouterChiffre('0')">0</button>
+                        <button onclick="ajouterChiffre('00')">00</button>
+                        <button onclick="effacerChiffre()" class="delete">
+                            <i class="fas fa-backspace"></i>
+                        </button>
+                        <button onclick="reinitialiserMontant()" class="wide">
+                            <i class="fas fa-redo"></i> Réinitialiser
+                        </button>
+                    </div>
+                    
+                    <!-- Affichage de la monnaie -->
+                    <div class="change-display" id="changeDisplay">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong><i class="fas fa-hand-holding-usd"></i> Monnaie à rendre:</strong>
+                            <h4 class="mb-0 text-success" id="changeValue">0.00 HTG</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Annuler
+                </button>
+                <button type="button" class="btn btn-success btn-lg px-5" onclick="validerPaiement()">
+                    <i class="fas fa-check"></i> VALIDER LE PAIEMENT
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Variables globales
+let venteId = {{ vente.id }};
+let currentTotal = parseFloat($('#total').text()) || 0;
+let currentMethod = 'especes';
+let amountValue = '0';
+
+// ==================== GESTION DU SCANNER ====================
+$('#scannerInput').on('keypress', function(e) {
+    if (e.which === 13) { // Touche Entrée
+        const code = $(this).val().trim();
+        if (code) {
+            ajouterProduitParCode(code);
+            $(this).val('');
+        }
+    }
+});
+
+// Ajouter un produit par code-barres ou SKU
+function ajouterProduitParCode(code) {
+    $.ajax({
+        url: '{% url "ventes:ajouter_produit_vente" %}',
+        method: 'POST',
+        data: {
+            vente_id: venteId,
+            code: code,
+            quantite: 1,
+            csrfmiddlewaretoken: '{{ csrf_token }}'
+        },
+        success: function(response) {
+            if (response.success) {
+                location.reload();
+            } else {
+                alert('Erreur: ' + response.message);
+            }
+        },
+        error: function(xhr) {
+            alert('Produit non trouvé ou erreur');
+        }
+    });
+}
+
+// ==================== GESTION DES PRODUITS ====================
+function ajouterProduit(produitId, code) {
+    $.ajax({
+        url: '{% url "ventes:ajouter_produit_vente" %}',
+        method: 'POST',
+        data: {
+            vente_id: venteId,
+            produit_id: produitId,
+            quantite: 1,
+            csrfmiddlewaretoken: '{{ csrf_token }}'
+        },
+        success: function(response) {
+            if (response.success) {
+                location.reload();
+            } else {
+                alert(response.message);
+            }
+        },
+        error: function() {
+            alert('Erreur lors de l\'ajout du produit');
+        }
+    });
+}
+
+// Modifier la quantité d'une ligne
+function modifierQuantite(ligneId, delta) {
+    $.ajax({
+        url: `/ventes/pos/ligne/${ligneId}/modifier/`,
+        method: 'POST',
+        data: {
+            ligne_id: ligneId,
+            delta: delta,
+            csrfmiddlewaretoken: '{{ csrf_token }}'
+        },
+        success: function(response) {
+            if (response.success) {
+                location.reload();
+            } else {
+                alert(response.message);
+            }
+        }
+    });
+}
+
+// Supprimer une ligne
+function supprimerLigne(ligneId) {
+    if (confirm('Supprimer cet article du panier ?')) {
+        $.ajax({
+            url: `/ventes/pos/ligne/${ligneId}/supprimer/`,
+
+            method: 'POST',
+            data: {
+                ligne_id: ligneId,
+                csrfmiddlewaretoken: '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    location.reload();
+                }
+            }
+        });
+    }
+}
+
+// ==================== RECHERCHE ET FILTRES ====================
+$('#searchProduct').on('keyup', function() {
+    const search = $(this).val().toLowerCase();
+    $('.product-item').each(function() {
+        const text = $(this).text().toLowerCase();
+        $(this).toggle(text.includes(search));
+    });
+});
+
+$('.category-btn').on('click', function() {
+    $('.category-btn').removeClass('active');
+    $(this).addClass('active');
+    
+    const category = $(this).data('category');
+    if (category === 'all') {
+        $('.product-item').show();
+    } else {
+        $('.product-item').hide();
+        $(`.product-item[data-category="${category}"]`).show();
+    }
+});
+
+// ==================== COUPON ====================
+function appliquerCoupon() {
+    const code = $('#couponCode').val();
+    if (!code) {
+        alert('Veuillez saisir un code coupon');
+        return;
+    }
+    
+    $.ajax({
+        url: '{% url "ventes:appliquer_coupon" %}',
+        method: 'POST',
+        data: {
+            vente_id: venteId,
+            code: code,
+            csrfmiddlewaretoken: '{{ csrf_token }}'
+        },
+        success: function(response) {
+            if (response.success) {
+                location.reload();
+            } else {
+                alert(response.message);
+            }
+        }
+    });
+}
+
+// ==================== MODAL DE PAIEMENT ====================
+function ouvrirPaiement() {
+    if (currentTotal <= 0) {
+        alert('Le panier est vide');
+        return;
+    }
+    
+    $('#modalTotal').text(currentTotal.toFixed(2) + ' HTG');
+    amountValue = currentTotal.toString();
+    $('#amountReceived').text(currentTotal.toFixed(2));
+    calculerMonnaie();
+    $('#paymentModal').modal('show');
+}
+
+// Sélection du mode de paiement
+$('.payment-method').on('click', function() {
+    $('.payment-method').removeClass('active');
+    $(this).addClass('active');
+    
+    currentMethod = $(this).data('method');
+    
+    if (currentMethod === 'especes') {
+        $('#cashPaymentSection').show();
+    } else {
+        $('#cashPaymentSection').hide();
+        // Pour carte et mobile, montant exact
+        amountValue = currentTotal.toString();
+        $('#amountReceived').text(currentTotal.toFixed(2));
+    }
+});
+
+// ==================== PAVÉ NUMÉRIQUE ====================
+function ajouterChiffre(chiffre) {
+    if (amountValue === '0' && chiffre !== '.') {
+        amountValue = chiffre;
+    } else if (chiffre === '.' && amountValue.includes('.'))
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends 'base.html' %} {% block title %}Fermer la caisse{% endblock %} 
+{% block content %}
+<div class="row">
+  <div class="col-md-8 mx-auto">
+    <div class="card">
+      <div class="card-header bg-danger text-white">
+        <h4><i class="fas fa-lock"></i> Fermer la session de caisse</h4>
+      </div>
+      <div class="card-body">
+        <div class="alert alert-info">
+          <strong>Session:</strong> {{ session.numero_session }}<br />
+          <strong>ventes:</strong> {{ session.caisse.nom }}<br />
+          <strong>Ouverture:</strong> {{ session.date_ouverture|date:"d/m/Y H:i" }}
+        </div>
+
+        <div class="row mb-4">
+          <div class="col-md-4">
+            <div class="card">
+              <div class="card-body text-center">
+                <h6 class="text-muted">Montant d'ouverture</h6>
+                <h3>{{ session.montant_ouverture|floatformat:2 }} HTG</h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card">
+              <div class="card-body text-center">
+                <h6 class="text-muted">Total ventes</h6>
+                <h3 class="text-success">
+                  {{ session.montant_total_ventes|floatformat:2 }} HTG
+                </h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card">
+              <div class="card-body text-center">
+                <h6 class="text-muted">Nombre de ventes</h6>
+                <h3>{{ session.nombre_ventes }}</h3>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb-3">
+          <div class="card-body">
+            <h5>Montant théorique attendu</h5>
+            <h2 class="text-primary">
+              {{ stats.montant_theorique|floatformat:2 }} HTG
+            </h2>
+          </div>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label">Montant réel en caisse</label>
+            <div class="input-group input-group-lg">
+              <input
+                type="number"
+                name="montant_reel"
+                class="form-control"
+                step="0.01"
+                required
+              />
+              <span class="input-group-text">HTG</span>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Notes de fermeture</label>
+            <textarea name="notes" class="form-control" rows="3"></textarea>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-danger btn-lg">
+              <i class="fas fa-lock"></i> Fermer la caisse
+            </button>
+            <a href="{% url 'ventes:pos' %}" class="btn btn-outline-secondary">
+              Annuler
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
